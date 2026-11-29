@@ -64,8 +64,12 @@ public final class ActivitiesMonitor: ObservableObject {
         reload()
         refreshHookState()
         watchCompanion()
+        // The parent is a busy folder every app writes to, so a change there
+        // re-watches only when the feed folder itself appeared, went or was
+        // replaced — not each time another app saves something beside it.
         companionParent = DirectoryWatcher(url: LocalActivityFeed.directory.deletingLastPathComponent()) { [weak self] in
-            self?.watchCompanion()
+            guard let self, Self.folderIdentity(LocalActivityFeed.directory) != self.companionIdentity else { return }
+            self.watchCompanion()
         }
 
         // The feed changes when somebody posts, which is rarely and never on a
@@ -114,8 +118,18 @@ public final class ActivitiesMonitor: ObservableObject {
         reload()
     }
 
+    /// The feed folder's device and inode, or nil when there is none.
+    private var companionIdentity: [UInt64]?
+
+    package nonisolated static func folderIdentity(_ url: URL) -> [UInt64]? {
+        var info = stat()
+        guard lstat(url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { return nil }
+        return [UInt64(bitPattern: Int64(info.st_dev)), UInt64(info.st_ino)]
+    }
+
     private func watchCompanion() {
         // The directory can be created, removed, or replaced while the app is running.
+        companionIdentity = Self.folderIdentity(LocalActivityFeed.directory)
         companionWatcher?.stop()
         companionWatcher = DirectoryWatcher(url: LocalActivityFeed.directory) { [weak self] in
             self?.reload()

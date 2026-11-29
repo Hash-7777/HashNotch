@@ -22,7 +22,10 @@ private struct MarqueeTextWidthKey: PreferenceKey {
 /// the title. Held still, it returns to the start of the text rather than
 /// freezing wherever the scroll happened to be.
 public struct MarqueeText: View {
-    private let text: String
+    private let content: Text
+    /// What the loop restarts on: a new title is a fresh measurement and a
+    /// fresh dwell, the same title redrawn is neither.
+    private let key: String
     /// Whether the text is allowed to scroll. False holds it at the start.
     private let scrolls: Bool
     /// Scroll speed in points per second.
@@ -45,7 +48,22 @@ public struct MarqueeText: View {
         gap: CGFloat = 36,
         dwell: Double = 1.4
     ) {
-        self.text = text
+        self.init(Text(text), id: text, scrolls: scrolls, speed: speed, gap: gap, dwell: dwell)
+    }
+
+    /// A styled line — a title and a dimmed subtitle joined with `+`, say — that
+    /// scrolls as one piece. `id` names the line, so the loop restarts only when
+    /// what it says changes.
+    public init(
+        _ content: Text,
+        id key: String,
+        scrolls: Bool = true,
+        speed: Double = 30,
+        gap: CGFloat = 36,
+        dwell: Double = 1.4
+    ) {
+        self.content = content
+        self.key = key
         self.scrolls = scrolls
         self.speed = speed
         self.gap = gap
@@ -53,7 +71,7 @@ public struct MarqueeText: View {
     }
 
     private var label: some View {
-        Text(text).lineLimit(1)
+        content.lineLimit(1)
     }
 
     public var body: some View {
@@ -76,7 +94,7 @@ public struct MarqueeText: View {
             .onChange(of: scrolls) { isScrolling in
                 if isScrolling { appeared = Date() }
             }
-            .id(text) // new title → fresh measurement and loop
+            .id(key) // new title → fresh measurement and loop
     }
 
     @ViewBuilder

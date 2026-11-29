@@ -1920,6 +1920,18 @@ MainActor.assumeIsolated {
     check("feed clamps progress high", parsed.first?.progress == 1)
     check("feed clamps progress low", parsed.last?.progress == 0)
     check("feed drops expired", !parsed.contains { $0.id == "d" })
+    let stripRequest = LiveActivity(id: "r", icon: "bell", title: "Needs your input", subtitle: "Reply in the app",
+                                     progress: nil, endsAt: nil, dismissAfter: nil)
+    let stripNotice = LiveActivity(id: "n", icon: "bell", title: "Finished", subtitle: "Ignored on a notice",
+                                    progress: nil, endsAt: nil, dismissAfter: 4)
+    check("the strip line carries a request's subtitle and leaves a notice's out",
+          ActivityStripLine.subtitle(stripRequest) == "Reply in the app"
+            && ActivityStripLine.subtitle(stripNotice) == nil)
+    check("the strip line restarts its scroll only when its words change",
+          ActivityStripLine.key(stripRequest) != ActivityStripLine.key(stripNotice)
+            && ActivityStripLine.key(stripRequest) == ActivityStripLine.key(LiveActivity(
+                id: "other", icon: "x", title: "Needs your input", subtitle: "Reply in the app",
+                progress: 0.5, endsAt: nil, dismissAfter: nil)))
     try? FileManager.default.removeItem(at: feed)
 
     let companionDir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -1940,7 +1952,10 @@ MainActor.assumeIsolated {
     let oversizedSnapshot = companionDir.appendingPathComponent("sample.oversized.activity.json")
     try? Data(repeating: 65, count: 4097).write(to: oversizedSnapshot)
     check("the snapshot reader refuses an oversized file", LocalActivityFeed.read(oversizedSnapshot, maxBytes: 4096) == nil)
+    let firstIdentity = ActivitiesMonitor.folderIdentity(companionDir)
     try? FileManager.default.removeItem(at: companionDir)
+    check("the feed folder has no identity once it is gone, so its return is noticed",
+          firstIdentity != nil && ActivitiesMonitor.folderIdentity(companionDir) == nil)
 
     let overflowing = (0..<20).map { "{\"id\": \"x\($0)\", \"title\": \"Item \($0)\"}" }
     let bigFeed = tempFile("[\(overflowing.joined(separator: ","))]")

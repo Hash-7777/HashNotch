@@ -2,6 +2,18 @@
 
 All notable changes to HashNotch are recorded here.
 
+## Unreleased
+
+### Fixed
+
+- **Notices scroll instead of being cut off.** Activity notices, their
+  subtitles and battery notices on the strip now glide along like a track
+  title when the strip is too narrow for them, beside the menu bar item
+  included. The panel's activity rows scroll the same way instead of ending
+  in an ellipsis.
+- The activity feed folder is watched on its own, so other apps saving files
+  beside it no longer make the notch read its notices again.
+
 ## 1.7.2 — local app activity and token counts
 
 ### Added

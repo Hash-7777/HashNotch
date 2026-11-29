@@ -120,18 +120,16 @@ struct ActivitiesTitleView: View {
             // is title-only by `displaySubtitle`, so "HashCortX finished" is
             // all the strip shows, without the model name that used to trail
             // it.
+            //
+            // The words scroll, the way a track title does, rather than being
+            // cut off. The strip's right side is capped — by its own budget and
+            // by this app's menu bar item when that sits close — and a notice
+            // clipped at the cap lost its ending, which is usually the part
+            // that says what happened. The waited time stays still beside it,
+            // since a figure that slides away cannot be read.
             HStack(spacing: 5) {
-                Text(activity.title)
+                MarqueeText(Self.line(activity, theme: theme), id: Self.lineKey(activity))
                     .foregroundStyle(theme.textColor)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                if !activity.showsCountdown, let subtitle = activity.displaySubtitle {
-                    Text(subtitle)
-                        .font(.system(size: 9.5, weight: .medium, design: .rounded))
-                        .foregroundStyle(theme.subtitleColor)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
                 if let text = Formatters2.waitedText(activity, monitor: monitor, now: monitor.now) {
                     Text(text)
                         .foregroundStyle(theme.subtitleColor)
@@ -146,6 +144,35 @@ struct ActivitiesTitleView: View {
         }
     }
 
+    /// The title, and the subtitle dimmed beside it where the strip shows one,
+    /// as one line that scrolls as a piece.
+    private static func line(_ activity: LiveActivity, theme: Theme) -> Text {
+        let title = Text(activity.title)
+        guard let subtitle = ActivityStripLine.subtitle(activity) else { return title }
+        return title + Text("  ") + Text(subtitle)
+            .font(.system(size: 9.5, weight: .medium, design: .rounded))
+            .foregroundColor(theme.subtitleColor)
+    }
+
+    private static func lineKey(_ activity: LiveActivity) -> String {
+        ActivityStripLine.key(activity)
+    }
+}
+
+/// What the strip says for an activity, kept apart from the drawing so the
+/// checks can pin it.
+package enum ActivityStripLine {
+    /// The dimmed words beside the title: none for a notice (its title says
+    /// it) or while a countdown takes that place.
+    package static func subtitle(_ activity: LiveActivity) -> String? {
+        activity.showsCountdown ? nil : activity.displaySubtitle
+    }
+
+    /// Changes exactly when the words do, so the scroll restarts for a new
+    /// line and carries on through a redraw of the same one.
+    package static func key(_ activity: LiveActivity) -> String {
+        [activity.title, subtitle(activity) ?? ""].joined(separator: "\u{1F}")
+    }
 }
 
 /// Expanded detail: every active activity as a row with a progress bar.
@@ -312,15 +339,16 @@ struct ActivitiesDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
                 ActivityMark(activity: activity, theme: theme, size: 20)
+                // Scrolls like the track title in the panel rather than ending
+                // in an ellipsis: a notice is short, and its last words are
+                // usually the ones that matter.
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(activity.title)
+                    MarqueeText(activity.title)
                         .foregroundStyle(theme.textColor)
-                        .lineLimit(1)
                     if let subtitle = activity.displaySubtitle {
-                        Text(subtitle)
+                        MarqueeText(subtitle)
                             .font(.system(size: 9))
                             .foregroundStyle(theme.subtitleColor)
-                            .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 8)

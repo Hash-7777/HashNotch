@@ -40,10 +40,12 @@ struct BatteryEventTextView: View {
 
     var body: some View {
         if let event = monitor.event {
-            Text(text(event))
+            // Scrolls when the strip is too narrow for it — beside this app's
+            // own menu bar item, say — instead of losing the end of the line,
+            // which is where "plug in soon" and the time left are.
+            MarqueeText(text(event))
                 .foregroundStyle(theme.textColor)
                 .monospacedDigit()
-                .lineLimit(1)
                 .transition(.move(edge: .trailing).combined(with: .opacity))
         }
     }
