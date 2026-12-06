@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="HashNotch 1.7.5: the notch with an app's icon on one side and, on the other, an orange microphone badge, a green camera badge and a running timer.">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12151C"/>
+      <stop offset="1" stop-color="#0B0C10"/>
+    </linearGradient>
+    <linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="440" y1="0" x2="760" y2="0">
+      <stop offset="0" stop-color="#408CFF" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#8FBAFF" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#BFD8FF" stop-opacity="1"/>
+      <stop offset="0.75" stop-color="#8FBAFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#408CFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rule" gradientUnits="userSpaceOnUse" x1="300" y1="0" x2="900" y2="0">
+      <stop offset="0" stop-color="#12151C"/>
+      <stop offset="0.5" stop-color="#2A3040"/>
+      <stop offset="1" stop-color="#12151C"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#151925" stop-opacity="0"/>
+      <stop offset="0.18" stop-color="#151925"/>
+      <stop offset="0.82" stop-color="#151925"/>
+      <stop offset="1" stop-color="#151925" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="24" fill="url(#plate)" stroke="#1E2230"/>
+
+  <!-- The menu bar, faded out at both ends. -->
+  <rect x="120" y="44" width="960" height="38" fill="url(#bar)"/>
+
+  <!-- The live strip: the hardware notch in the middle, an app icon left, the badges and timer right. -->
+  <path d="M452 44 L748 44 L748 68 Q748 82 734 82 L466 82 Q452 82 452 68 Z" fill="#000000"/>
+  <path d="M446 90 L754 90" stroke="url(#lit)" stroke-width="12" stroke-linecap="round" opacity="0.14"/>
+  <path d="M450 90 L750 90" stroke="url(#lit)" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+
+  <rect x="467" y="51" width="24" height="24" rx="6" fill="#3A7BF6"/>
+  <path d="M473 57.5 Q473 56 474.5 56 L483.5 56 Q485 56 485 57.5 L485 64 Q485 65.5 483.5 65.5 L478 65.5 L475 68.5 L475 65.5 L474.5 65.5 Q473 65.5 473 64 Z" fill="#FFFFFF"/>
+
+  <!-- Microphone badge, orange. -->
+  <circle cx="644" cy="63" r="11" fill="#FF9500"/>
+  <rect x="641" y="55.5" width="6" height="9.5" rx="3" fill="#0B0C10" fill-opacity="0.85"/>
+  <path d="M638.5 62.5 Q638.5 68.5 644 68.5 Q649.5 68.5 649.5 62.5" fill="none" stroke="#0B0C10" stroke-opacity="0.85" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M644 68.5 L644 71" stroke="#0B0C10" stroke-opacity="0.85" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- Camera badge, green. -->
+  <circle cx="672" cy="63" r="11" fill="#30D158"/>
+  <rect x="664.5" y="58.5" width="10" height="9" rx="2.2" fill="#0B0C10" fill-opacity="0.85"/>
+  <path d="M675.5 61.6 L679.5 59.2 L679.5 66.8 L675.5 64.4 Z" fill="#0B0C10" fill-opacity="0.85"/>
+
+  <text x="690" y="68.5" font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="15" font-weight="650" fill="#F2F5FA">18:31</text>
+
+  <text x="600" y="180" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Helvetica, Arial, sans-serif" font-size="60" font-weight="700" fill="#F2F5FA" letter-spacing="-1.2">HashNotch</text>
+
+  <g transform="translate(600 204)">
+    <rect x="-49" y="0" width="98" height="32" rx="16" fill="#101C33" stroke="#2A4A80"/>
+    <text x="0" y="22" text-anchor="middle" font-family="'SF Mono', SFMono-Regular, Menlo, monospace" font-size="16" font-weight="600" fill="#8FBAFF" letter-spacing="0.6">1.7.5</text>
+  </g>
+
+  <text x="600" y="266" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', Helvetica, Arial, sans-serif" font-size="20" fill="#9AA4B2">See what has your microphone. Let the music rest.</text>
+
+  <path d="M300 288 L900 288" stroke="url(#rule)" stroke-width="1"/>
+
+  <text x="600" y="306" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', Helvetica, Arial, sans-serif" font-size="13" fill="#6E7681" letter-spacing="0.4">1287 checks &#183; every commit signed &#183; nothing leaves your Mac</text>
+</svg>
