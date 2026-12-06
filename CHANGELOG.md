@@ -11,6 +11,11 @@ All notable changes to HashNotch are recorded here.
   colours macOS uses, orange and green, breathing gently, then the timer. The
   camera no longer reads as a small green square. Reduce Motion holds them
   still.
+- **AI tokens are counted once an hour by default.** The figure is a daily
+  total, so a fresh install now counts it hourly instead of every five
+  minutes. The refresh button in the panel counts at once, and Settings,
+  General, Counting still offers every ten seconds up to every two hours.
+  A choice already made is kept.
 
 ### Added
 

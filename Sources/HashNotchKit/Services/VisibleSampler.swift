@@ -23,7 +23,7 @@ public final class VisibleSampler {
     ///
     /// Without this the delayed start captured its sampler strongly and nothing
     /// could cancel it, so every open scheduled another closure that stayed
-    /// alive for up to a whole interval — five minutes, for the token count.
+    /// alive for up to a whole interval, which can be an hour.
     /// The panel is opened by brushing past the notch, so those stacked up: a
     /// run that opened and closed it eighty times climbed 34 MB doing nothing.
     private var pendingStart: DispatchWorkItem?

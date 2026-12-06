@@ -316,7 +316,7 @@ public final class SettingsStore: ObservableObject {
 
     /// How often a fresh install counts AI tokens.
     ///
-    /// Five minutes, and it used to be thirty.
+    /// One hour. It was thirty minutes, then five.
     ///
     /// Thirty was the right answer to a different arrangement. The count was
     /// gated on the panel being open, so an interval only decided whether one
@@ -325,16 +325,17 @@ public final class SettingsStore: ObservableObject {
     /// glance". Now the count runs on its own clock, and the same number means
     /// what it says: the figure on the strip may be that far behind.
     ///
-    /// So the interval has to be one somebody would accept as the age of a
-    /// readout, and five minutes is. It is still not second-to-second, because
-    /// this is a figure that moves over a working session and one that visibly
-    /// ticks while nothing is happening invites attention it has not earned.
-    /// Anyone who wants it livelier has the choice, down to ten seconds, and
-    /// anyone who wants it quieter can go to two hours or switch it off.
+    /// Five minutes kept the strip close behind, but this is a figure for the
+    /// day, read at a glance a few times, and a count that re-reads the tools'
+    /// logs every few minutes spends work all day on a number nobody is
+    /// watching. An hour is the age a daily total can carry, the panel's
+    /// refresh button brings it up to date the moment it is wanted, and anyone
+    /// who wants it livelier has the choice, down to ten seconds, or quieter,
+    /// up to two hours or only when asked.
     ///
     /// Named once so the value and its fallback cannot drift apart, and so the
     /// checks can pin it.
-    public static let defaultTokenScanInterval: TokenScanInterval = .fiveMinutes
+    public static let defaultTokenScanInterval: TokenScanInterval = .oneHour
 
     /// What a fresh install counts data used over.
     ///

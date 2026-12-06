@@ -3952,16 +3952,11 @@ check(
         && MemoryFeature().displayOptions.allSatisfy { MemoryStyle(rawValue: $0.id) != nil }
 )
 
-    // Five minutes, not thirty.
-    //
-    // Thirty was chosen while the count only ran with the panel open, where it
-    // meant "at most once per look" and the number was refreshed by the act of
-    // looking. Now that it runs on its own clock, thirty would mean the figure
-    // on the strip can be half an hour behind — and the premise the old default
-    // rested on is gone with the gating.
+    // An hour: a daily total read at a glance, with the panel's refresh
+    // button for the moment it is wanted.
     check(
-        "the token count starts on a five-minute rhythm",
-        SettingsStore.defaultTokenScanInterval == .fiveMinutes
+        "the token count starts on an hourly rhythm",
+        SettingsStore.defaultTokenScanInterval == .oneHour
     )
 
     // Plugging in a USB-C charger is not one clean transition: while the
