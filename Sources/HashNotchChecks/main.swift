@@ -4363,6 +4363,41 @@ check(
         "nor is one with no position at all",
         MediaMonitor.hasBeenPlayed(track("x", playing: false)) == false
     )
+    // A message chime played by a web page claims the session like a song and
+    // keeps it after it ends, which parked the browser on the notch until quit.
+    func timed(_ playing: Bool, elapsed: Double, duration: Double) -> NowPlaying {
+        NowPlaying(
+            title: "Chat", artist: nil, isPlaying: playing, artwork: nil,
+            source: .other, elapsed: elapsed, duration: duration, fetchedAt: Date()
+        )
+    }
+    check(
+        "an alert sound is never shown, while it plays or after",
+        MediaMonitor.earnsPlace(timed(true, elapsed: 0.4, duration: 1.2), playedTitle: nil) == false
+            && MediaMonitor.earnsPlace(timed(false, elapsed: 0, duration: 1.2), playedTitle: "Chat") == false
+    )
+    check(
+        "a track that played to its end and stopped steps aside",
+        MediaMonitor.earnsPlace(timed(false, elapsed: 200, duration: 200), playedTitle: "Chat") == false
+    )
+    check(
+        "a song paused part-way keeps its place, and a long one playing shows",
+        MediaMonitor.earnsPlace(timed(false, elapsed: 60, duration: 200), playedTitle: nil)
+            && MediaMonitor.earnsPlace(timed(true, elapsed: 5, duration: 200), playedTitle: nil)
+    )
+    check(
+        "a paused track goes once its time is up, and never when kept",
+        MediaMonitor.pausedTooLong(pausedFor: 20, limit: 20)
+            && !MediaMonitor.pausedTooLong(pausedFor: 19.9, limit: 20)
+            && !MediaMonitor.pausedTooLong(pausedFor: 9_999, limit: nil)
+            && !MediaMonitor.pausedTooLong(pausedFor: nil, limit: 20)
+    )
+    check(
+        "the paused-music choices match their labels, and the default is 20 seconds",
+        PausedMediaTimeout.default.seconds == 20
+            && PausedMediaTimeout.never.seconds == nil
+            && PausedMediaTimeout.allCases.map(\.seconds) == [10, 20, 60, 300, nil]
+    )
     // The rule is asked of every player equally — a paused Spotify track that
     // was never played is held to exactly the same standard as the feed.
     check(
@@ -5467,12 +5502,14 @@ check(
     scaled.appearance.panelFill = .solid
     scaled.appearance.motion = .calm
     scaled.alerts.noticeSeconds = 7
+    scaled.pausedMedia = .fiveMinutes
     scaled.flush()
     let reopened = checkStore(defaults: scaleDefaults)
     check("the accent is remembered", reopened.appearance.accentID == "purple")
     check("the panel fill is remembered", reopened.appearance.panelFill == .solid)
     check("the motion is remembered", reopened.appearance.motion == .calm)
     check("the alert length is remembered", reopened.alerts.noticeSeconds == 7)
+    check("the paused-music time is remembered", reopened.pausedMedia == .fiveMinutes)
     check("battery saver is remembered", reopened.batterySaver)
     check("calm motion is slower than lively",
           AppearanceSettings.Motion.calm.responseScale > AppearanceSettings.Motion.lively.responseScale)
@@ -5835,7 +5872,9 @@ MainActor.assumeIsolated {
 
     // Everything: every page goes back.
     settings.appearance.motion = .calm
+    settings.pausedMedia = .never
     settings.resetAll(features: descriptors)
+    check("resetting everything restores the paused-music time", settings.pausedMedia == .default)
     check("resetting everything restores the look", settings.appearance.motion == .standard)
     check("resetting everything restores the alerts", settings.alerts.noticeSeconds == AlertSettings().noticeSeconds)
     check("resetting everything clears battery saver", !settings.batterySaver)
@@ -5894,6 +5933,10 @@ MainActor.assumeIsolated {
     check(
         "and finds the by-app list open rather than shut",
         olderStore.networkAppsExpanded == SettingsStore.defaultNetworkAppsExpanded
+    )
+    check(
+        "and hides paused music after the default time",
+        olderStore.pausedMedia == .default
     )
 
     // The two that would be silent failures.

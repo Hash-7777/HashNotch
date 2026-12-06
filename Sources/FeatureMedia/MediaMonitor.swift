@@ -123,14 +123,28 @@ public final class MediaMonitor: ObservableObject {
     /// played. Held for the current track only, and dropped the moment the
     /// title changes, so nothing inherits another track's standing.
     private var playedTitle: String?
+    /// How long a paused track may keep its place, read at each look so a
+    /// change in Settings takes effect without a restart. Nil keeps it.
+    private var pausedLimit: () -> TimeInterval? = { nil }
+    /// The paused track and when it was first seen paused. Cleared the moment
+    /// it plays or another track takes its place.
+    private var paused: (title: String, since: Date)?
+    /// Looks again when a paused track's time is up. Polling a paused track is
+    /// lazy, so without this it would step aside late.
+    private var pausedExpiry: DispatchWorkItem?
     private var stateObservers: [NSObjectProtocol] = []
     private var refreshWork: DispatchWorkItem?
 
     public init() {}
 
-    public func start(presence: LivePresence, pressesKeys: @escaping () -> Bool = { false }) {
+    public func start(
+        presence: LivePresence,
+        pressesKeys: @escaping () -> Bool = { false },
+        pausedLimit: @escaping () -> TimeInterval? = { nil }
+    ) {
         self.presence = presence
         self.pressesKeys = pressesKeys
+        self.pausedLimit = pausedLimit
 
         // Say plainly, once, when the app is set up to control browser video
         // but macOS will not let it. This is worth a line on stderr rather than
@@ -234,6 +248,9 @@ public final class MediaMonitor: ObservableObject {
         stateObservers.removeAll()
         refreshWork?.cancel()
         refreshWork = nil
+        pausedExpiry?.cancel()
+        pausedExpiry = nil
+        paused = nil
         presence?.setActive("media", false)
     }
 
@@ -554,7 +571,21 @@ public final class MediaMonitor: ObservableObject {
             playedTitle = nil
         }
 
-        let shown = Self.earnsPlace(reported, playedTitle: playedTitle) ? reported : nil
+        // How long the track has sat paused. Its clock starts the first time
+        // it is seen paused and is dropped when it plays or changes, so a
+        // pause-play-pause starts the wait again.
+        let moment = Date()
+        if let reported, !reported.isPlaying {
+            if paused?.title != reported.title { paused = (reported.title, moment) }
+        } else {
+            paused = nil
+        }
+        let pausedFor = paused.map { moment.timeIntervalSince($0.since) }
+        let limit = pausedLimit()
+
+        let shown = Self.earnsPlace(reported, playedTitle: playedTitle)
+            && !Self.pausedTooLong(pausedFor: pausedFor, limit: limit) ? reported : nil
+        schedulePausedExpiry(pausedFor: shown == nil ? nil : pausedFor, limit: limit)
 
         if shown != nowPlaying {
             withAnimation(.spring(response: 0.45, dampingFraction: 0.85)) { nowPlaying = shown }
@@ -662,6 +693,28 @@ public final class MediaMonitor: ObservableObject {
         ))
     }
 
+    /// Whether a paused track has used up its time on the notch. Nil `limit`
+    /// keeps it for as long as the player does.
+    package nonisolated static func pausedTooLong(pausedFor: TimeInterval?, limit: TimeInterval?) -> Bool {
+        guard let pausedFor, let limit else { return false }
+        return pausedFor >= limit
+    }
+
+    /// Wakes one look after a showing paused track's time is up.
+    private func schedulePausedExpiry(pausedFor: TimeInterval?, limit: TimeInterval?) {
+        pausedExpiry?.cancel()
+        pausedExpiry = nil
+        guard let pausedFor, let limit else { return }
+        let work = DispatchWorkItem { [weak self] in self?.refresh() }
+        pausedExpiry = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0.1, limit - pausedFor + 0.05), execute: work)
+    }
+
+    /// Anything shorter than this is a sound, not something to listen to: a
+    /// message chime played by a web page claims the system's now-playing
+    /// session exactly the way a song does.
+    package nonisolated static let shortestTrack: TimeInterval = 10
+
     /// Whether a track has ever actually been played, as opposed to merely
     /// announced. Playing now counts; so does arriving already part-way
     /// through, which is what a track paused before this app was looking at it
@@ -702,6 +755,12 @@ public final class MediaMonitor: ObservableObject {
         playedTitle: String?
     ) -> Bool {
         guard let shown else { return false }
+        // An alert sound, playing or done: never something to resume, and a
+        // page that played one keeps the session afterwards.
+        if let duration = shown.duration, duration > 0, duration < shortestTrack { return false }
+        // Played to its end and stopped. Nothing is left to resume.
+        if !shown.isPlaying, let duration = shown.duration, duration > 0,
+           let elapsed = shown.elapsed, elapsed >= duration - 0.5 { return false }
         if hasBeenPlayed(shown) { return true }
         return playedTitle == shown.title
     }

@@ -15,7 +15,8 @@ public final class MediaFeature: NotchFeature {
     public func start(context: FeatureContext) {
         monitor.start(
             presence: context.presence,
-            pressesKeys: { [settings = context.settings] in settings.canPressMediaKeys }
+            pressesKeys: { [settings = context.settings] in settings.canPressMediaKeys },
+            pausedLimit: { [settings = context.settings] in settings.pausedMedia.seconds }
         )
     }
 

@@ -210,6 +210,41 @@ public enum NetworkUsagePeriod: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// How long a paused track keeps its place on the notch before it steps
+/// aside. A track you paused a minute ago is still something you may want to
+/// resume; one paused an hour ago is a tab left open, and leaving it on the
+/// strip all day is clutter. Playing again brings it straight back.
+public enum PausedMediaTimeout: String, Codable, CaseIterable, Sendable {
+    case tenSeconds
+    case twentySeconds
+    case oneMinute
+    case fiveMinutes
+    case never
+
+    public static let `default`: PausedMediaTimeout = .twentySeconds
+
+    /// Seconds a paused track stays, or nil to keep it until it is gone.
+    public var seconds: TimeInterval? {
+        switch self {
+        case .tenSeconds: return 10
+        case .twentySeconds: return 20
+        case .oneMinute: return 60
+        case .fiveMinutes: return 300
+        case .never: return nil
+        }
+    }
+
+    public var label: String {
+        switch self {
+        case .tenSeconds: return "After 10 seconds"
+        case .twentySeconds: return "After 20 seconds"
+        case .oneMinute: return "After 1 minute"
+        case .fiveMinutes: return "After 5 minutes"
+        case .never: return "Never, keep it"
+        }
+    }
+}
+
 /// How alerts behave.
 ///
 /// There was a second switch here, "Requests wait for you", and nothing ever
@@ -258,6 +293,9 @@ private struct SettingsDocument: Codable {
     var menuBarFigures: [String]?
     /// How often the figures in the menu bar are read.
     var menuBarRefresh: MenuBarRefresh?
+    /// How long a paused track stays. Absent in an older document, which
+    /// takes the default.
+    var pausedMedia: PausedMediaTimeout?
     /// Whether the user has seen what the indicators read and agreed to it.
     /// Optional because documents written before this existed have no opinion,
     /// and those are installs that already made their choices — they are read
@@ -410,6 +448,9 @@ public final class SettingsStore: ObservableObject {
     /// How often the figures in the menu bar are read. See `MenuBarRefresh`.
     @Published public var menuBarRefresh: MenuBarRefresh = .default
 
+    /// How long a paused track keeps its place. See `PausedMediaTimeout`.
+    @Published public var pausedMedia: PausedMediaTimeout = .default
+
     public func isInMenuBar(_ id: String) -> Bool {
         menuBarFigures.contains(id)
     }
@@ -534,6 +575,7 @@ public final class SettingsStore: ObservableObject {
             self.artworkServices = document.artworkServices ?? [:]
             self.menuBarFigures = Array(Set(document.menuBarFigures ?? SettingsStore.defaultMenuBarFigures)).sorted()
             self.menuBarRefresh = document.menuBarRefresh ?? .default
+            self.pausedMedia = document.pausedMedia ?? .default
             self.isFirstRun = false
             // Absent in a document written before this existed, which is
             // exactly an install that predates the question — and one that
@@ -663,6 +705,7 @@ public final class SettingsStore: ObservableObject {
         artworkServices = [:]
         menuBarFigures = Self.defaultMenuBarFigures
         menuBarRefresh = .default
+        pausedMedia = .default
 
         var rebuilt: [String: FeatureConfig] = [:]
         for (index, descriptor) in descriptors.enumerated() {
@@ -714,6 +757,7 @@ public final class SettingsStore: ObservableObject {
             artworkServices: artworkServices,
             menuBarFigures: menuBarFigures,
             menuBarRefresh: menuBarRefresh,
+            pausedMedia: pausedMedia,
             hasAcceptedReading: hasAcceptedReading
         )
         if let data = try? JSONEncoder().encode(document) {

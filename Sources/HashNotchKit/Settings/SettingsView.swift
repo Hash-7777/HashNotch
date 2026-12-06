@@ -511,6 +511,22 @@ public struct SettingsView: View {
                 }
             }
 
+            SettingSection("Music") {
+                SettingRow(
+                    "Hide paused music",
+                    detail: "A paused track leaves the notch after this long. Press play and it comes back.",
+                    stacked: true
+                ) {
+                    Picker("", selection: $settings.pausedMedia) {
+                        ForEach(PausedMediaTimeout.allCases, id: \.self) { timeout in
+                            Text(timeout.label).tag(timeout)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 200)
+                }
+            }
+
             // Each service is its own switch, because each is a request to a
             // different company. Rolling them into one would mean somebody who
             // wants covers for the service they use has to accept requests to

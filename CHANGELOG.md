@@ -4,7 +4,18 @@ All notable changes to HashNotch are recorded here.
 
 ## Unreleased
 
+### Added
+
+- **Paused music steps aside.** A paused track leaves the notch after 20
+  seconds and comes back the moment it plays again. Settings, General, Music
+  sets the wait to 10 seconds, 1 minute or 5 minutes, or keeps it until the
+  player lets it go.
+
 ### Fixed
+
+- **A message sound in a web page no longer sticks as music.** A sound
+  shorter than ten seconds, such as a chat chime, is not shown as a track, and
+  a track that played to its end and stopped leaves the notch.
 
 - **Notices scroll instead of being cut off.** Activity notices, their
   subtitles and battery notices on the strip now glide along like a track
