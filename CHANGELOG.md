@@ -4,6 +4,14 @@ All notable changes to HashNotch are recorded here.
 
 ## Unreleased
 
+### Changed
+
+- **Clearer microphone and camera badges.** While an app has your
+  microphone or a camera, the strip shows a round badge for each in the
+  colours macOS uses, orange and green, breathing gently, then the timer. The
+  camera no longer reads as a small green square. Reduce Motion holds them
+  still.
+
 ### Added
 
 - **Paused music steps aside.** A paused track leaves the notch after 20

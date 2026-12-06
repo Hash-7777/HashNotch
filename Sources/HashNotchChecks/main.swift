@@ -3076,6 +3076,20 @@ MainActor.assumeIsolated {
         "and with both live the dot says camera, the larger fact of the two",
         CallPalette.dot(microphone: true, camera: true) == CallPalette.camera
     )
+    // The strip draws one round badge per thing that is live, microphone
+    // nearest the notch, and none for what is not.
+    check(
+        "the strip shows a badge for each thing live, microphone first",
+        CallBadge.shown(microphone: true, camera: true) == [.microphone, .camera]
+            && CallBadge.shown(microphone: true, camera: false) == [.microphone]
+            && CallBadge.shown(microphone: false, camera: true) == [.camera]
+            && CallBadge.shown(microphone: false, camera: false).isEmpty
+    )
+    check(
+        "a badge is no taller than the app icon beside it, and its breath stays readable",
+        CallBadge.diameter <= NotchState.livePictureSize
+            && CallBadge.breathFloor >= 0.5 && CallBadge.breathFloor < 1
+    )
 
     check(
         "a camera cannot be running unless it exists",

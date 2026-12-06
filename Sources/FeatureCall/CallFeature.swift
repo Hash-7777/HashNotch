@@ -2,8 +2,8 @@ import SwiftUI
 import HashNotchKit
 
 /// Shows when an app has your microphone or a camera open — a call, a meeting, a
-/// recording — with that app's own icon, a live dot, and how long it has been
-/// going.
+/// recording — with that app's own icon, a round badge for each of the two, and how long
+/// it has been going.
 ///
 /// Deliberately not called "Calls". It does not know what a call is: it knows an
 /// application opened an input stream, and that a camera is running. That

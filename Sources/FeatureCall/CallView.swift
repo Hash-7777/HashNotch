@@ -2,76 +2,104 @@ import AppKit
 import SwiftUI
 import HashNotchKit
 
-/// Leading compact: the app's own icon, with the live dot on it.
+/// Leading compact: the app's own icon, when there is an app to name.
+///
+/// The live state itself is carried by the badges on the other side, so the
+/// icon wears no dot of its own. A camera on its own can never be attributed,
+/// so this side stays empty for it rather than inventing an owner.
 struct CallIconView: View {
     @ObservedObject var monitor: CallMonitor
     let theme: Theme
 
     var body: some View {
-        if monitor.use != nil {
-            ZStack(alignment: .bottomTrailing) {
-                if let icon = monitor.appIcon() {
-                    Image(nsImage: icon)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: NotchState.livePictureSize, height: NotchState.livePictureSize)
-                } else {
-                    // No app to show, so the symbol has to carry which thing is
-                    // live. A camera on its own can never be attributed, so this
-                    // is the ordinary case for it rather than a rare fallback.
-                    Image(systemName: monitor.use?.microphone == true ? "mic.fill" : "video.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(CallPalette.dot(
-                            microphone: monitor.use?.microphone ?? false,
-                            camera: monitor.use?.camera ?? false))
-                        .frame(width: NotchState.livePictureSize, height: NotchState.livePictureSize)
-                }
-                // The dot. Small, bright, and on the icon rather than beside it,
-                // so it reads as "this app has your microphone" rather than as a
-                // decoration that happens to be nearby.
-                Circle()
-                    .fill(CallPalette.dot(
-                        microphone: monitor.use?.microphone ?? false,
-                        camera: monitor.use?.camera ?? false))
-                    .frame(width: 7, height: 7)
-                    .overlay(Circle().stroke(Color.black, lineWidth: 1.5))
-                    .offset(x: 2, y: 2)
-            }
-            .transition(.scale(scale: 0.5).combined(with: .opacity))
+        if monitor.use != nil, let icon = monitor.appIcon() {
+            Image(nsImage: icon)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: NotchState.livePictureSize, height: NotchState.livePictureSize)
+                .transition(.scale(scale: 0.5).combined(with: .opacity))
         }
     }
 }
 
-/// Trailing compact: how long, and which of the two is the reason.
+/// Trailing compact: a round badge for each thing that is live, in the colours
+/// macOS uses for them, then how long.
+///
+/// One badge per thing, so a glance says whether you are heard, seen, or both,
+/// which is the thing people get wrong in a meeting. The small symbols that
+/// stood here before were drawn straight on the black: at strip size the
+/// camera read as a green square and the pair was easy to miss.
 struct CallTitleView: View {
     @ObservedObject var monitor: CallMonitor
     let theme: Theme
 
     var body: some View {
         if let use = monitor.use {
-            HStack(spacing: 5) {
+            HStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    ForEach(CallBadge.shown(microphone: use.microphone, camera: use.camera), id: \.self) { badge in
+                        CallBadgeView(badge: badge)
+                            .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    }
+                }
                 Text(CallReader.elapsedText(use.elapsed(now: monitor.now)))
                     .foregroundStyle(theme.textColor)
                     .monospacedDigit()
                     .rollingDigits()
-                // One symbol per thing that is live, so a glance at the strip
-                // says whether you are heard, seen, or both — which is the
-                // thing people get wrong in a meeting.
-                if use.microphone {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(CallPalette.microphone)
-                }
-                if use.camera {
-                    Image(systemName: "video.fill")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(CallPalette.camera)
-                }
             }
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: use.microphone)
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: use.camera)
             .fixedSize(horizontal: true, vertical: false)
             .transition(.opacity.combined(with: .offset(x: -6)))
         }
     }
+}
+
+/// Which thing a badge stands for, in the order they are drawn.
+package enum CallBadge: Hashable, Sendable {
+    case microphone
+    case camera
+
+    /// The badges for what is live: the microphone first, nearest the notch.
+    package static func shown(microphone: Bool, camera: Bool) -> [CallBadge] {
+        (microphone ? [.microphone] : []) + (camera ? [.camera] : [])
+    }
+
+    var symbol: String { self == .microphone ? "mic.fill" : "video.fill" }
+    var fill: Color { self == .microphone ? CallPalette.microphone : CallPalette.camera }
+}
+
+/// One round badge. It breathes slowly while live, because a steady mark is
+/// easy to stop seeing, and holds still when Reduce Motion is on.
+struct CallBadgeView: View {
+    let badge: CallBadge
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var breathing = false
+
+    var body: some View {
+        ZStack {
+            Circle().fill(badge.fill)
+            Image(systemName: badge.symbol)
+                .font(.system(size: badge == .camera ? 7.5 : 8.5, weight: .bold))
+                .foregroundStyle(Color.black.opacity(0.85))
+        }
+        .frame(width: CallBadge.diameter, height: CallBadge.diameter)
+        .opacity(breathing && !reduceMotion ? CallBadge.breathFloor : 1)
+        .animation(
+            reduceMotion ? nil : .easeInOut(duration: CallBadge.breathPeriod).repeatForever(autoreverses: true),
+            value: breathing
+        )
+        .onAppear { breathing = true }
+    }
+}
+
+extension CallBadge {
+    /// Big enough to read across a desk, small enough to sit in the strip's
+    /// height with room above and below.
+    package static let diameter: CGFloat = 16
+    /// How low the breath dips, and how long one half of it takes.
+    package static let breathFloor: Double = 0.75
+    package static let breathPeriod: Double = 1.2
 }
 
 /// Expanded: what is live, which app when that can be answered, how long, and —
@@ -165,8 +193,7 @@ package enum CallPalette {
     /// colour would shift with a setting that changes nothing underneath it.
     package static let camera = Color(red: 0.188, green: 0.820, blue: 0.345)
 
-    /// The colour of the live dot on the app's icon, and of the stand-in symbol
-    /// when there is no icon to put it on.
+    /// The colour of the live dot beside the app's name in the panel.
     ///
     /// One dot, two things it could mean, so the camera wins — which is what
     /// macOS does too: with both live it shows the green one. Being seen is the

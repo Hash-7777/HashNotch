@@ -92,7 +92,7 @@ public final class CallMonitor: ObservableObject {
         self.read = read
     }
 
-    /// Checked often enough that the dot appears as the call starts rather than
+    /// Checked often enough that the badges appear as the call starts rather than
     /// some seconds into it. What it costs, and why that cost is paid off the
     /// main thread, is on the type above.
     private nonisolated static let watchInterval: TimeInterval = 2
