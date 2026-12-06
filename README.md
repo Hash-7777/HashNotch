@@ -4,34 +4,60 @@
 
 <sub>The panel above is a real screenshot, placed on a picture of a MacBook. Everything on screen other than HashNotch itself — the wallpaper, the Dock and its icons, the menu bar, and the Mac — belongs to Apple Inc. and appears only to show where the app sits. HashNotch is an independent project: it is not affiliated with, endorsed by, or sponsored by Apple, and Apple, macOS, MacBook and the Apple logo are trademarks of Apple Inc. “Claude” appears in the by-app list because a program of that name used data on the day this was taken — Claude is a trademark of Anthropic PBC, and naming it is a readout of what your own Mac reports rather than an endorsement or a partnership by either side. The figures are one Mac at one moment; yours will show its own.</sub>
 
+<img src="Packaging/AppIcon.iconset/icon_128x128@2x.png" width="104" alt="HashNotch">
+
 # HashNotch
 
-### Hash made the Dynamic Island every Mac user deserves.
+### The MacBook notch, made useful. Nothing about you leaves your Mac.
+
+Your music, your Mac's vital signs, your AI tools' notices and who has your microphone,<br>
+one glance at the notch away. No account, no telemetry, no servers.
 
 **See the unseen.**
 
-What's playing, how fast your internet is, what your battery is doing, how hot the chip is running, what you have spent on AI today — all of it a glance away. No account. No telemetry. Nothing about you ever leaves your Mac.
+<a href="https://github.com/Hash-7777/HashNotch/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-238636?style=flat-square&logo=apple&logoColor=ffffff"></a>
+<a href="https://youtu.be/SikkYufPbD4"><img alt="Watch the HashNotch film" src="https://img.shields.io/badge/Watch%20the%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
+<a href="CHANGELOG.md"><img alt="Release notes" src="https://img.shields.io/badge/Release%20notes-373e47?style=flat-square&logo=github&logoColor=e8eaed"></a>
+<a href="SECURITY.md"><img alt="Security and privacy" src="https://img.shields.io/badge/Security%20%26%20privacy-373e47?style=flat-square&logo=github&logoColor=e8eaed"></a>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/macOS-12%2B-408CFF?style=flat-square&logo=apple&logoColor=white&labelColor=0B0C10" alt="macOS 12+">
-  <img src="https://img.shields.io/badge/Apple%20Silicon-M--series-408CFF?style=flat-square&labelColor=0B0C10" alt="Apple Silicon">
-  <img src="https://img.shields.io/badge/network-artwork%20only-47D67A?style=flat-square&labelColor=0B0C10" alt="Network: artwork only">
-  <img src="https://img.shields.io/badge/telemetry-none-47D67A?style=flat-square&labelColor=0B0C10" alt="No telemetry">
-  <img src="https://img.shields.io/badge/checks-1287%20passing-8FBAFF?style=flat-square&labelColor=0B0C10" alt="1287 automated checks passing">
-  <img src="https://img.shields.io/badge/license-GPL%20v3-AEB7C8?style=flat-square&labelColor=0B0C10" alt="GNU General Public License v3">
-</p>
-
-<a href="#-install"><b>Install</b></a> &nbsp;·&nbsp;
-<a href="#-what-it-shows"><b>What it shows</b></a> &nbsp;·&nbsp;
-<a href="#-why-this-one"><b>Why this one</b></a> &nbsp;·&nbsp;
-<a href="#-privacy-permissions-and-terms"><b>Privacy &amp; terms</b></a> &nbsp;·&nbsp;
-<a href="#-for-developers"><b>Developers</b></a>
+<a href="https://github.com/Hash-7777/HashNotch/actions/workflows/build.yml"><img alt="Build and check" src="https://github.com/Hash-7777/HashNotch/actions/workflows/build.yml/badge.svg"></a>
+<img alt="GNU General Public License v3" src="https://img.shields.io/badge/GPL%20v3-2d333b?style=flat-square">
+<img alt="macOS 12 and later on Apple Silicon" src="https://img.shields.io/badge/macOS%2012%2B%20Apple%20Silicon-2d333b?style=flat-square&logo=apple&logoColor=c9d1d9">
+<img alt="Native Swift" src="https://img.shields.io/badge/Native%20Swift-2d333b?style=flat-square&logo=swift&logoColor=c9d1d9">
+<img alt="Version 1.7.5" src="https://img.shields.io/badge/v1.7.5-2d333b?style=flat-square">
+<img alt="1287 automated checks passing" src="https://img.shields.io/badge/checks-1287%20passing-2d333b?style=flat-square">
+<a href="https://github.com/Hash-7777/HashNotch/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/Hash-7777/HashNotch/total?style=flat-square&label=downloads&color=2d333b&labelColor=2d333b&logo=github&logoColor=c9d1d9"></a>
 
 </div>
 
----
+<br>
 
-## ◦ How it works
+<table>
+<tr><td width="28%" valign="top"><b>Nothing phones home</b></td><td valign="top">No analytics, no crash reports, no update checks. The one network request is a cover for what is playing, from two image hosts, each with its own switch. <a href="SECURITY.md">SECURITY.md</a> lists everything it reads.</td></tr>
+<tr><td width="28%" valign="top"><b>Asks before it reads</b></td><td valign="top">On a new install nothing runs until you accept a window that names what every indicator reads. Refuse, and it quits and takes its settings with it.</td></tr>
+<tr><td width="28%" valign="top"><b>Every player, no list</b></td><td valign="top">macOS itself is asked what is playing, so any app that plays shows up, including one released next year.</td></tr>
+<tr><td width="28%" valign="top"><b>Off means off</b></td><td valign="top">An indicator switched off stops reading, not just showing. With the Mac locked, the island and every indicator stop.</td></tr>
+<tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">GPL v3. Native Swift, seventeen indicators each in its own module, 1287 automated checks on every change, every commit signed.</td></tr>
+</table>
+
+> **Version 1.7.5, calmer and clearer.** Paused music steps aside after 20 seconds, a chat sound in a web page no longer sticks as a song, the microphone and camera show as round badges in the colours macOS uses, and more of your local AI apps reach the notch. [What is new](https://github.com/Hash-7777/HashNotch/releases/tag/v1.7.5).
+
+## See it run
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://youtu.be/SikkYufPbD4"><img src="docs/media/film.jpg" alt="Play the HashNotch film on YouTube: the name HashNotch above the line Free and open source" width="100%"></a>
+</td>
+<td width="50%" valign="top">
+<b><a href="https://youtu.be/SikkYufPbD4">HashNotch, the notch made useful</a></b> &middot; 0:52
+<br><br>
+Your music, your Mac's vital signs and its notices in the MacBook notch, recorded from the app itself with made-up figures.
+</td>
+</tr>
+</table>
+
+## How it works
 
 <div align="center">
 <img src="docs/media/states.svg" alt="Three states: at rest the island is just the notch; when something is live a slim strip appears beside it; hovering the notch drops the full panel below the menu bar." width="100%">
@@ -41,47 +67,28 @@ Three states, and it is only ever in one of them. **At rest it is invisible** �
 
 Swipe **down** on the notch to open it. Swipe **sideways** across the open panel to change track.
 
----
+## What it shows
 
-## ◦ What it shows
-
-**Now playing** — anything that plays: Spotify, Apple Music, TV, Podcasts, Anghami, VLC, a browser tab. Title, artist, live position, a progress bar you can drag, and a volume slider. Album art comes from Spotify and Apple Music, and a video's thumbnail from your browser; anything else shows a placeholder tile.
-
-**Focus** — a stretch of work, a short rest, a longer one every few rounds, counted down in the notch with the edge lit while you are meant to be working, and paused whenever you need it to be. Underneath it, one sentence: *You focused 9 hr 20 min in the last 7 days.*
-
-> It knows when your screen went away, so **a stretch you walked out of without pausing it ends when you left and never counts as finished** — most timers of this kind are self-reported guesses. It keeps a week so the sentence has something to add up: a date and two numbers a day, never what you were working on. Delete it any time in Settings. Nothing about your day is ever sent anywhere.
-
-**While you were away** — shut the lid, come back, and the island says what you missed in one line: how long you were gone, how much data went through, whether the battery fell, what an agent spent. It is the only readout here about the past, and it **reads nothing of its own** — every number in it was already being kept by one of the indicators above, and this subtracts two moments of them. Only indicators that can honestly answer across an absence take part: nothing is watched while the screen is away, so anything that had to keep watching to know is left out rather than guessed at.
-
-**Microphone and camera** — the moment any app opens your microphone or a camera, a round badge (orange for the microphone, green for a camera) and a running timer appear beside the notch, with that app's own icon: FaceTime, Zoom, Teams, a browser call, a voice memo. One row, not two, so a video call reads as one thing — and the strip shows a microphone, a camera, or both, so a glance says which. It asks macOS one yes-or-no question per app — *does this app have an input stream open* — and one per camera — *is this camera running* — and **never listens, watches, records or transcribes**. It holds no microphone or camera permission of its own, and could not use one.
-
-> A camera cannot be traced to an app: macOS publishes no list of which process is using one, so a camera on its own is shown as live and named as nothing rather than blamed on a likely guess. And this says an app **holds** your microphone, which is not the same as you being heard — plenty of apps, Google Meet among them, keep it open and mute in software.
-
-**Internet** — live upload and download, with the last half-minute graphed underneath, and how much has gone through: today, this month, or since you last reset it. Underneath that, a list you can open: the three programs that used the most, each row drawn as the length it used against the biggest — so a large figure says where it went instead of just being large, and the biggest is obvious before you read a number. What one program sent and received separately is one hover away. Shut, it still names the biggest. Those three are counted only while HashNotch is running, and the panel says so: your Mac keeps no per-program history, because those counters live inside the programs themselves and go when they do. The total above them has no such limit. Your choice of span under Settings → General, and the breakdown has its own switch there.
-
-**Battery** — a real battery filled to the level it is actually at, the way the one in your menu bar is, with time left, time to full, adapter wattage and Low Power Mode. Capped at 80% for its health? It counts down to *that*, not to a full charge it will never reach.
-
-**Power consumption** — how many watts the whole Mac is using right now, on battery or on the charger. On the charger it turns red at 90% of what the charger can give — the point where the battery starts helping out even though you are plugged in.
-
-**Processor and memory** — how hard your Mac is working, in the same figures Activity Monitor shows.
-
-**Graphics** — how busy the graphics processor is, as a number and a graph beside the processor's, read from the graphics driver's own figure.
-
-**In the menu bar** — small live figures for the processor, graphics, memory and temperature, a word above each number, all in one compact item beside the clock. Click it for a glass panel with the same figures larger and the choices: which figures, and how often they refresh, every two seconds unless you pick another. Processor, memory and temperature are there from the start; switch any off, or GPU on. With none switched on, nothing is read for it. On a notched MacBook with a crowded menu bar, macOS hides the items that do not fit beside the notch — this one included — which is why it takes one compact place rather than four.
-
-**Temperatures** — the real sensors inside your Mac, not an estimate. On Apple Silicon it reads the on-die sensors; on every other Mac it reads the System Management Controller, so an Intel MacBook gets real readings too.
-
-**AI tokens** — what you have spent today, across Claude Code, HashCortX and HashCerebrum. Counted on a clock of your choosing, from every ten seconds to once every two hours, whether or not the panel is open.
-
-**Storage** — how full the disk is, using the figure `df` and Disk Utility agree on.
-
-**Timer**, **downloads**, **AirPods charge**, and **live activities** anything can post to.
+<table>
+<tr><td width="22%" valign="top"><b>Now playing</b></td><td valign="top">anything that plays: Spotify, Apple Music, TV, Podcasts, Anghami, VLC, a browser tab. Title, artist, live position, a progress bar you can drag, and a volume slider. Album art comes from Spotify and Apple Music, and a video's thumbnail from your browser; anything else shows a placeholder tile. A paused track steps aside after 20 seconds and comes back when it plays; set the wait, or keep it, under Settings → General → Music.</td></tr>
+<tr><td width="22%" valign="top"><b>Focus</b></td><td valign="top">a stretch of work, a short rest, a longer one every few rounds, counted down in the notch with the edge lit while you are meant to be working, and paused whenever you need it to be. Underneath it, one sentence: <i>You focused 9 hr 20 min in the last 7 days.</i><br><br>It knows when your screen went away, so <b>a stretch you walked out of without pausing it ends when you left and never counts as finished</b> — most timers of this kind are self-reported guesses. It keeps a week so the sentence has something to add up: a date and two numbers a day, never what you were working on. Delete it any time in Settings. Nothing about your day is ever sent anywhere.</td></tr>
+<tr><td width="22%" valign="top"><b>While you were away</b></td><td valign="top">shut the lid, come back, and the island says what you missed in one line: how long you were gone, how much data went through, whether the battery fell, what an agent spent. It is the only readout here about the past, and it <b>reads nothing of its own</b> — every number in it was already being kept by one of the indicators above, and this subtracts two moments of them. Only indicators that can honestly answer across an absence take part: nothing is watched while the screen is away, so anything that had to keep watching to know is left out rather than guessed at.</td></tr>
+<tr><td width="22%" valign="top"><b>Microphone and camera</b></td><td valign="top">the moment any app opens your microphone or a camera, a round badge (orange for the microphone, green for a camera) and a running timer appear beside the notch, with that app's own icon: FaceTime, Zoom, Teams, a browser call, a voice memo. One row, not two, so a video call reads as one thing — and the strip shows a microphone, a camera, or both, so a glance says which. It asks macOS one yes-or-no question per app — <i>does this app have an input stream open</i> — and one per camera — <i>is this camera running</i> — and <b>never listens, watches, records or transcribes</b>. It holds no microphone or camera permission of its own, and could not use one.<br><br>A camera cannot be traced to an app: macOS publishes no list of which process is using one, so a camera on its own is shown as live and named as nothing rather than blamed on a likely guess. And this says an app <b>holds</b> your microphone, which is not the same as you being heard — plenty of apps, Google Meet among them, keep it open and mute in software.</td></tr>
+<tr><td width="22%" valign="top"><b>Internet</b></td><td valign="top">live upload and download, with the last half-minute graphed underneath, and how much has gone through: today, this month, or since you last reset it. Underneath that, a list you can open: the three programs that used the most, each row drawn as the length it used against the biggest — so a large figure says where it went instead of just being large, and the biggest is obvious before you read a number. What one program sent and received separately is one hover away. Shut, it still names the biggest. Those three are counted only while HashNotch is running, and the panel says so: your Mac keeps no per-program history, because those counters live inside the programs themselves and go when they do. The total above them has no such limit. Your choice of span under Settings → General, and the breakdown has its own switch there.</td></tr>
+<tr><td width="22%" valign="top"><b>Battery</b></td><td valign="top">a real battery filled to the level it is actually at, the way the one in your menu bar is, with time left, time to full, adapter wattage and Low Power Mode. Capped at 80% for its health? It counts down to <i>that</i>, not to a full charge it will never reach.</td></tr>
+<tr><td width="22%" valign="top"><b>Power consumption</b></td><td valign="top">how many watts the whole Mac is using right now, on battery or on the charger. On the charger it turns red at 90% of what the charger can give — the point where the battery starts helping out even though you are plugged in.</td></tr>
+<tr><td width="22%" valign="top"><b>Processor and memory</b></td><td valign="top">how hard your Mac is working, in the same figures Activity Monitor shows.</td></tr>
+<tr><td width="22%" valign="top"><b>Graphics</b></td><td valign="top">how busy the graphics processor is, as a number and a graph beside the processor's, read from the graphics driver's own figure.</td></tr>
+<tr><td width="22%" valign="top"><b>In the menu bar</b></td><td valign="top">small live figures for the processor, graphics, memory and temperature, a word above each number, all in one compact item beside the clock. Click it for a glass panel with the same figures larger and the choices: which figures, and how often they refresh, every two seconds unless you pick another. Processor, memory and temperature are there from the start; switch any off, or GPU on. With none switched on, nothing is read for it. On a notched MacBook with a crowded menu bar, macOS hides the items that do not fit beside the notch — this one included — which is why it takes one compact place rather than four.</td></tr>
+<tr><td width="22%" valign="top"><b>Temperatures</b></td><td valign="top">the real sensors inside your Mac, not an estimate. On Apple Silicon it reads the on-die sensors; on every other Mac it reads the System Management Controller, so an Intel MacBook gets real readings too.</td></tr>
+<tr><td width="22%" valign="top"><b>AI tokens</b></td><td valign="top">what you have spent today, across Claude Code, HashCortX, HashCerebrum, Hash LMG and any app that publishes a daily snapshot on this Mac. Counted once an hour unless you choose otherwise, from every ten seconds to once every two hours, whether or not the panel is open, and the panel's refresh button counts at once.</td></tr>
+<tr><td width="22%" valign="top"><b>Storage</b></td><td valign="top">how full the disk is, using the figure <code>df</code> and Disk Utility agree on.</td></tr>
+<tr><td width="22%" valign="top"><b>And more</b></td><td valign="top"><b>Timer</b>, <b>downloads</b>, <b>AirPods charge</b>, and <b>live activities</b> anything can post to.</td></tr>
+</table>
 
 Switch any of them off, drag to reorder, restyle each one. The panel is yours — and if you go too far, one button puts the look back, and another puts everything back.
 
----
-
-## ◦ Why this one
+## Why this one
 
 **Every app is read, not a list of supported ones.** There is no hand-written support per player: macOS itself is asked what is playing, so a niche music app, a podcast player or something released next year shows its title, artist and position on day one, with no update from me.
 
@@ -108,11 +115,9 @@ $ swift run HashNotchChecks
 All checks passed.
 ```
 
----
+## Install
 
-## ◦ Install
-
-1. Download the disk image — `HashNotch-1.7.2.dmg` — from [Releases](https://github.com/Hash-7777/HashNotch/releases/latest) and open it. Drag **HashNotch** onto the **Applications** folder shown beside it, then eject the disk image.
+1. Download the disk image — `HashNotch-1.7.5.dmg` — from [Releases](https://github.com/Hash-7777/HashNotch/releases/latest) and open it. Drag **HashNotch** onto the **Applications** folder shown beside it, then eject the disk image.
 2. First launch, macOS says it cannot verify the developer. Click **Done**, then open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**. Once only.
 3. **Hover the notch.** No Dock icon — the notch is the whole interface, with small live figures beside the clock. The gear beside the notch opens settings.
 
@@ -154,9 +159,7 @@ Any **Apple Silicon** Mac (M1 and later). Every macOS release gets every feature
 
 **No notch?** It still works. The island is drawn against the top bezel and made exactly as tall as your menu bar, so it fills the one part macOS never uses — the middle, between the app menus on the left and the status icons on the right. Nudge its position and size per display in Settings.
 
----
-
-## ◦ Privacy, permissions and terms
+## Privacy, permissions and terms
 
 No accounts. No analytics. No telemetry. No servers. The app writes no files — its only stored state is its own settings.
 
@@ -208,9 +211,7 @@ Four steps, and this is every trace: switch **Open at Login** off and quit; drag
 
 Every value it reads, both private Apple interfaces it uses, and the full detail: **[SECURITY.md](SECURITY.md)**. Every claim there is checkable by reading the source and pinned by the checks.
 
----
-
-## ◦ When your AI tools finish
+## When your AI tools finish
 
 Let the notch tell you the moment a tool is done — a checkmark landing on the notch, then gone.
 
@@ -226,9 +227,7 @@ The island lights up when **Claude Code** finishes a reply — a green hairline 
 
 Setup, the generic route, and the local feed any script or Shortcut can write to: **[docs/ACTIVITIES.md](docs/ACTIVITIES.md)**.
 
----
-
-## ◦ For developers
+## For developers
 
 A Swift package. Builds and runs with the Command Line Tools alone — no full Xcode.
 
@@ -257,7 +256,7 @@ flowchart LR
         M["Media"]
         N["Network"]
         B["Battery"]
-        E["…ten more"]
+        E["…fourteen more"]
     end
     core --> P --> feat
 ```
@@ -267,17 +266,16 @@ flowchart LR
 static func enabledFeatures() -> [NotchFeature] {
     FeatureRegistry.inDefaultOrder([
         MediaFeature(), ActivitiesFeature(), DownloadsFeature(),
-        TimerFeature(), TokensFeature(), NetworkFeature(),
-        BatteryFeature(), AirPodsFeature(), CallFeature(),
-        ThermalFeature(), CPUFeature(), MemoryFeature(),
-        StorageFeature(),
+        AwayFeature(), FocusFeature(), TimerFeature(),
+        TokensFeature(), NetworkFeature(), BatteryFeature(),
+        PowerFeature(), AirPodsFeature(), CallFeature(),
+        ThermalFeature(), CPUFeature(), GPUFeature(),
+        MemoryFeature(), StorageFeature(),
     ])
 }
 ```
 
 Architecture in full: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
-
----
 
 <div align="center">
 

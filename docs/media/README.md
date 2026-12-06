@@ -3,6 +3,7 @@
 | File | What it shows |
 | --- | --- |
 | `panel.png` | The image the README opens on — the whole panel dropped below the notch, on a Mac. 2000 × 1318, which is comfortably 2x for the column GitHub renders it in. |
+| `film.jpg` | The opening frame of the HashNotch film, linking to it from the README's "See it run". 960 × 540, recorded from the app itself with made-up figures. |
 
 It replaced `banner.png`, which showed a panel several rows out of date. The old
 one is in the history if it is ever wanted; there is no reason to carry four
