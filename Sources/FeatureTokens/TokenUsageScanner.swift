@@ -28,6 +28,9 @@ package final class TokenUsageScanner: @unchecked Sendable {
         case claude
         case hashCortx
         case hashCerebrum
+        /// Hash LMG. It has no field of its own in the stored totals, so it is
+        /// shown by name beside the apps that publish snapshots.
+        case hashLMG
     }
 
     /// Where one file was left, and what it has contributed so far today.
@@ -58,6 +61,7 @@ package final class TokenUsageScanner: @unchecked Sendable {
         ecosystemFiles: [(url: URL, bucket: Bucket)] = [
             (TokenUsageReader.hashCortxURL, .hashCortx),
             (TokenUsageReader.hashCerebrumURL, .hashCerebrum),
+            (TokenUsageReader.hashLMGURL, .hashLMG),
         ],
         companionFolder: URL? = nil
     ) {
@@ -160,7 +164,10 @@ package final class TokenUsageScanner: @unchecked Sendable {
         var result = totals()
         if let folder = companionFolder {
             let counts = TokenUsageReader.companionCounts(in: folder, now: now)
-            result.companion = counts.isEmpty ? nil : counts
+            // Merged, not assigned: a log-file source may already be here.
+            if !counts.isEmpty {
+                result.companion = (result.companion ?? [:]).merging(counts) { fromLog, _ in fromLog }
+            }
         }
         return result
     }
@@ -173,6 +180,11 @@ package final class TokenUsageScanner: @unchecked Sendable {
             case .claude: result.claude += state.io
             case .hashCortx: result.hashCortx += state.io
             case .hashCerebrum: result.hashCerebrum += state.io
+            case .hashLMG:
+                guard state.io > 0 else { break }
+                var named = result.companion ?? [:]
+                named[TokenUsageReader.hashLMGName, default: 0] += state.io
+                result.companion = named
             }
         }
         return result

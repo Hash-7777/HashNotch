@@ -118,6 +118,13 @@ package enum TokenUsageReader {
         home.appendingPathComponent("Library/Application Support/com.hashcerebrum.desktop/usage.jsonl")
     }
 
+    static var hashLMGURL: URL {
+        home.appendingPathComponent("Library/Application Support/com.hashlmg.app/usage.jsonl")
+    }
+
+    /// How the panel names Hash LMG's count.
+    package static let hashLMGName = "Hash LMG"
+
     // MARK: What one pass over part of a file produced
 
     /// What a scan counted, and the offset it finished at.

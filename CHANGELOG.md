@@ -20,6 +20,9 @@ All notable changes to HashNotch are recorded here.
   only one of its two feed folders, so an app that still posts to the folder
   from the app's former name went unseen once anything wrote to the new one.
   Both are read now, and the new folder wins where they disagree.
+- **Hash LMG's tokens count.** Its usage log, kept in its own app folder in
+  the same shape as HashCerebrum's, is now part of today's token figure and
+  shown by name in the panel.
 
 - **Notices scroll instead of being cut off.** Activity notices, their
   subtitles and battery notices on the strip now glide along like a track

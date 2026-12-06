@@ -188,8 +188,8 @@ same way [HashMeterAi](https://github.com/Hash-7777/HashMeterAi) counts them, so
 the two always agree.
 
 It reads only the local usage files those tools already write
-(`~/.claude/projects/**/*.jsonl`, `~/.hashcortx/usage.jsonl`, and
-HashCerebrum's usage log) — read-only, adding up numbers and nothing more. Only
+(`~/.claude/projects/**/*.jsonl`, `~/.hashcortx/usage.jsonl`, and the
+usage logs HashCerebrum and Hash LMG keep) — read-only, adding up numbers and nothing more. Only
 what has been appended since the last count is read, so it stays cheap however
 often you ask. How often is yours to set in Settings — from every ten seconds to
 once every two hours, or only when you ask — and it counts on that rhythm

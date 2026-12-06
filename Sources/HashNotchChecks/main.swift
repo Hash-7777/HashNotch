@@ -2754,6 +2754,20 @@ MainActor.assumeIsolated {
     )
     check("the scanner counts a transcript it has not seen", scanner.readToday().claude == 30)
 
+    // Hash LMG writes the same usage line HashCerebrum does, in its own app
+    // folder, and is shown by name.
+    let lmgFolder = FileManager.default.temporaryDirectory.appendingPathComponent("lmg-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: lmgFolder, withIntermediateDirectories: true)
+    let lmgLog = lmgFolder.appendingPathComponent("usage.jsonl")
+    let lmgStamp = ISO8601DateFormatter().string(from: Date())
+    try? Data("{\"ts\":\"\(lmgStamp)\",\"model\":\"local:sample\",\"input_tokens\":120,\"output_tokens\":30,\"cache_read\":50,\"cache_write\":10,\"cost\":0}\n".utf8).write(to: lmgLog)
+    let lmgScanner = TokenUsageScanner(claudeProjects: lmgFolder.appendingPathComponent("none"),
+                                       ecosystemFiles: [(lmgLog, .hashLMG)])
+    let lmgToday = lmgScanner.readToday()
+    check("Hash LMG's usage log is counted under its own name",
+          lmgToday.companion?[TokenUsageReader.hashLMGName] == 160 && lmgToday.total == 160)
+    try? FileManager.default.removeItem(at: lmgFolder)
+
     let bytesAfterFirst = scanner.lastBytesRead
     check("the first pass actually read the file", bytesAfterFirst > 0)
     check("a second look at an unchanged file reads nothing at all", {
