@@ -2,7 +2,7 @@
 
 All notable changes to HashNotch are recorded here.
 
-## Unreleased
+## 1.7.5 — round badges, calmer music, more of your apps
 
 ### Changed
 
