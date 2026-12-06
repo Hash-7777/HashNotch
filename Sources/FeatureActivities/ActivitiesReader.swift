@@ -190,7 +190,31 @@ package enum ActivitiesReader {
     }
 
     static func read() -> [LiveActivity] {
-        combine(legacy: read(from: feedURL), folder: LocalActivityFeed.directory)
+        combine(
+            legacy: readFeeds(in: FileManager.default.homeDirectoryForCurrentUser),
+            folder: LocalActivityFeed.directory
+        )
+    }
+
+    /// Every feed folder's posts, newest folder first, one entry per id.
+    ///
+    /// `feedURL` picks ONE file, which kept a poster that never moved out of
+    /// the old folder silent for as long as anything at all wrote to the new
+    /// one — and something always does once the Claude hook is installed. An
+    /// app built against the old name still posts there, so both are read and
+    /// merged. Where both carry the same id the new folder's entry wins, so a
+    /// poster that HAS moved is still never shadowed by what it left behind.
+    package static func readFeeds(in home: URL) -> [LiveActivity] {
+        var seen = Set<String>()
+        var result: [LiveActivity] = []
+        for folder in feedFolders {
+            let url = home.appendingPathComponent("\(folder)/activities.json")
+            for item in read(from: url) where seen.insert(item.id).inserted {
+                if result.count == maxActivities { return result }
+                result.append(item)
+            }
+        }
+        return result
     }
 
     package static func combine(legacy: [LiveActivity], folder: URL, now: Date = Date()) -> [LiveActivity] {

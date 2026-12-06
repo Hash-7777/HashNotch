@@ -111,8 +111,8 @@ If you ran the Claude hook installer, also remove the entries mentioning
 **If you ever ran this app under its former name, Hash D Island,** two more
 things of its are on the disk and neither is removed by the steps above:
 `~/.hashdisland`, and its settings, which come out with
-`defaults delete com.hashdisland.app`. This app reads both — the folder as a
-fallback for the activity feed, the settings as the carry-over that stops an
+`defaults delete com.hashdisland.app`. This app reads both — the folder alongside
+`~/.hashnotch` for the activity feed, since some apps still post there, the settings as the carry-over that stops an
 existing user being asked everything again — so they are worth naming here
 rather than leaving as a residue of a rename.
 

@@ -2289,6 +2289,19 @@ MainActor.assumeIsolated {
         "a poster that has moved is never shadowed by the old file",
         ActivitiesReader.feedURL(in: feedHome).path == newFolder.appendingPathComponent("activities.json").path
     )
+    try? Data(#"[{"id":"mover","title":"New"},{"id":"newonly","title":"Here"}]"#.utf8)
+        .write(to: newFolder.appendingPathComponent("activities.json"))
+    try? Data(#"[{"id":"mover","title":"Stale"},{"id":"oldonly","title":"Still posting"}]"#.utf8)
+        .write(to: oldFolder.appendingPathComponent("activities.json"))
+    let bothFeeds = ActivitiesReader.readFeeds(in: feedHome)
+    check(
+        "an app still posting to the old folder shows while the new one is in use",
+        bothFeeds.map(\.id) == ["mover", "newonly", "oldonly"]
+    )
+    check(
+        "where both folders carry an id, the new folder's entry wins",
+        bothFeeds.first?.title == "New"
+    )
     try? FileManager.default.removeItem(at: feedHome)
 
     // The "quit?" window is exactly as tall as the words in it.

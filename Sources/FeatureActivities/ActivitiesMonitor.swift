@@ -30,6 +30,9 @@ public final class ActivitiesMonitor: ObservableObject {
     private static let hookCheckInterval: TimeInterval = 60
 
     private var watcher: DirectoryWatcher?
+    /// The folder the feed lived in under the app's former name, watched too
+    /// while it exists because some apps still post there.
+    private var oldFeedWatcher: DirectoryWatcher?
     private var companionWatcher: DirectoryWatcher?
     private var companionParent: DirectoryWatcher?
     private var sampler: PollingSampler?
@@ -79,6 +82,11 @@ public final class ActivitiesMonitor: ObservableObject {
         watcher = DirectoryWatcher(url: ActivitiesReader.feedURL.deletingLastPathComponent()) {
             [weak self] in self?.reload()
         }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let oldFolder = home.appendingPathComponent(ActivitiesReader.feedFolders[1], isDirectory: true)
+        if oldFolder.standardizedFileURL.path != ActivitiesReader.feedURL.deletingLastPathComponent().standardizedFileURL.path {
+            oldFeedWatcher = DirectoryWatcher(url: oldFolder) { [weak self] in self?.reload() }
+        }
         if watcher == nil {
             // The folder does not exist yet, so nothing has ever posted. Look
             // for it occasionally, and switch to watching once it appears.
@@ -90,6 +98,8 @@ public final class ActivitiesMonitor: ObservableObject {
     public func stop() {
         watcher?.stop()
         watcher = nil
+        oldFeedWatcher?.stop()
+        oldFeedWatcher = nil
         companionWatcher?.stop()
         companionWatcher = nil
         companionParent?.stop()
