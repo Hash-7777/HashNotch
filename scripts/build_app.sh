@@ -88,6 +88,19 @@ for stale in "$ROOT/build/"*.app; do
 done
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/HashNotch" "$APP/Contents/MacOS/HashNotch"
+
+# The linker leaves notes for a debugger in the executable: one for every source
+# and object file, each with the full path it had on the machine that built it.
+# Nobody who downloads the app can use them, and they are an eighth of its size.
+# Function names stay, so a crash report can still be read. The linker's own
+# signature goes first, because taking anything out would break it; the bundle is
+# signed below.
+codesign --remove-signature "$APP/Contents/MacOS/HashNotch"
+strip -S "$APP/Contents/MacOS/HashNotch"
+if LC_ALL=C grep -qaF -e "$HOME/" -e "$ROOT/" "$APP/Contents/MacOS/HashNotch"; then
+  echo "The executable still names folders on this machine — do not ship this." >&2
+  exit 1
+fi
 cp "$ROOT/Packaging/Info.plist" "$APP/Contents/Info.plist"
 
 # App icon. Regenerate the .icns from the master PNG if it is missing or
