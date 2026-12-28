@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="HashNotch 1.7.6, the real numbers on your notch. Three figures before and after: 52 degrees is now 41 degrees, 8.59 GB is now 8 GB, and 29.6 megabytes a second is now 248 megabits a second.">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12151C"/>
+      <stop offset="1" stop-color="#0B0C10"/>
+    </linearGradient>
+    <linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="440" y1="0" x2="760" y2="0">
+      <stop offset="0" stop-color="#408CFF" stop-opacity="0"/>
+      <stop offset="0.25" stop-color="#8FBAFF" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#BFD8FF" stop-opacity="1"/>
+      <stop offset="0.75" stop-color="#8FBAFF" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#408CFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rule" gradientUnits="userSpaceOnUse" x1="300" y1="0" x2="900" y2="0">
+      <stop offset="0" stop-color="#12151C"/>
+      <stop offset="0.5" stop-color="#2A3040"/>
+      <stop offset="1" stop-color="#12151C"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#151925" stop-opacity="0"/>
+      <stop offset="0.18" stop-color="#151925"/>
+      <stop offset="0.82" stop-color="#151925"/>
+      <stop offset="1" stop-color="#151925" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1199" height="399" rx="24" fill="url(#plate)" stroke="#1E2230"/>
+
+  <!-- The menu bar, faded out at both ends, with the notch hanging from it. -->
+  <rect x="120" y="0.5" width="960" height="38" fill="url(#bar)"/>
+  <path d="M452 0.5 L748 0.5 L748 24 Q748 38 734 38 L466 38 Q452 38 452 24 Z" fill="#000000"/>
+  <path d="M450 46 L750 46" stroke="url(#lit)" stroke-width="2.5" stroke-linecap="round" opacity="0.9"/>
+
+  <text x="600" y="120" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Helvetica, Arial, sans-serif" font-size="56" font-weight="700" fill="#F2F5FA" letter-spacing="-1.2">The real numbers.</text>
+
+  <g transform="translate(600 146)">
+    <rect x="-92" y="0" width="184" height="32" rx="16" fill="#101C33" stroke="#2A4A80"/>
+    <text x="0" y="21.5" text-anchor="middle" font-family="'SF Mono', SFMono-Regular, Menlo, monospace" font-size="15" font-weight="600" fill="#8FBAFF" letter-spacing="0.4">HashNotch 1.7.6</text>
+  </g>
+
+  <g transform="translate(250 216)">
+    <rect x="-160" y="0" width="320" height="104" rx="18" fill="#0F1218" stroke="#1E2230"/>
+    <text x="-60" y="52" font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#6E7681">52°</text>
+    <path d="M-63 45 L-21 45" stroke="#6E7681" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-12 45 L1 45 M-3.5 40.5 L1 45 L-3.5 49.5" fill="none" stroke="#8FBAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="14" y="55" font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#F2F5FA">41°</text>
+    <text x="0" y="86" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Helvetica, Arial, sans-serif" font-size="15" fill="#9AA4B2">A cool Mac reads cool</text>
+  </g>
+  <g transform="translate(600 216)">
+    <rect x="-160" y="0" width="320" height="104" rx="18" fill="#0F1218" stroke="#1E2230"/>
+    <text x="-93.5" y="52" font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#6E7681">8.59 GB</text>
+    <path d="M-96.5 45 L-8.5 45" stroke="#6E7681" stroke-width="2" stroke-linecap="round"/>
+    <path d="M0.5 45 L13.5 45 M9 40.5 L13.5 45 L9 49.5" fill="none" stroke="#8FBAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="26.5" y="55" font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#F2F5FA">8 GB</text>
+    <text x="0" y="86" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Helvetica, Arial, sans-serif" font-size="15" fill="#9AA4B2">Memory as it says on the box</text>
+  </g>
+  <g transform="translate(950 216)">
+    <rect x="-160" y="0" width="320" height="104" rx="18" fill="#0F1218" stroke="#1E2230"/>
+    <text x="-136" y="52" font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" fill="#6E7681">29.6 MB/s</text>
+    <path d="M-139 45 L-31 45" stroke="#6E7681" stroke-width="2" stroke-linecap="round"/>
+    <path d="M-22 45 L-9 45 M-13.5 40.5 L-9 45 L-13.5 49.5" fill="none" stroke="#8FBAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="4" y="55" font-family="'SF Pro Rounded', ui-rounded, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#F2F5FA">248 Mb/s</text>
+    <text x="0" y="86" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Helvetica, Arial, sans-serif" font-size="15" fill="#9AA4B2">The unit your speed test uses</text>
+  </g>
+
+  <path d="M300 350 L900 350" stroke="url(#rule)" stroke-width="1"/>
+  <text x="600" y="376" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Helvetica, Arial, sans-serif" font-size="13" fill="#6E7681" letter-spacing="0.4">1376 checks &#183; every commit signed &#183; nothing leaves your Mac</text>
+</svg>
