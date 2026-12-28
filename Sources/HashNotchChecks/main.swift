@@ -886,13 +886,14 @@ MainActor.assumeIsolated {
     // Throughput is a difference over time, so a reading taken after the panel
     // was shut (or the Mac asleep) is too old to diff against and is used as a
     // fresh baseline instead of being reported as the current speed.
-    check("a fresh reading is usable", NetworkMonitor.isStaleBaseline(dt: 1.0, interval: 1.0) == false)
-    check("a slightly late reading is usable", NetworkMonitor.isStaleBaseline(dt: 2.5, interval: 1.0) == false)
-    check("a reading from minutes ago is not", NetworkMonitor.isStaleBaseline(dt: 600, interval: 1.0))
+    check("a fresh reading is usable", VisibleSampler.isStale(after: 1.0, interval: 1.0) == false)
+    check("a slightly late reading is usable", VisibleSampler.isStale(after: 2.5, interval: 1.0) == false)
+    check("a reading from minutes ago is not", VisibleSampler.isStale(after: 600, interval: 1.0))
 
     speedReadingChecks()
     appReadingChecks()
     programNameChecks()
+    hardwareReadingChecks()
     alertRuleChecks()
     alertFeedChecks()
 
@@ -7172,12 +7173,12 @@ check(
 )
 check(
     "each row is the hottest reading in its group",
-    ThermalMonitor.grouped(realSensors).first?.celsius == 51.9
+    ThermalMonitor.grouped(realSensors).first?.celsius == 45.3
 )
 // The same machine, with the drive now hotter than the chip. Same rows, same
 // order, different numbers.
 let hotDrive: [(name: String, celsius: Double)] = [
-    ("NAND CH0 temp", 78.0), ("PMU tcal", 51.9), ("gas gauge battery", 30.9),
+    ("NAND CH0 temp", 78.0), ("PMU tdie1", 45.3), ("gas gauge battery", 30.9),
 ]
 check(
     "and the rows stay where they were when a cooler thing gets hotter",

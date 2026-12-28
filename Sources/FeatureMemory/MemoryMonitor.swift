@@ -13,16 +13,16 @@ public final class MemoryMonitor: ObservableObject {
     /// Recent readings, oldest first, for the graph.
     @Published public private(set) var history: [Double] = []
 
-    /// Half a minute at a sample a second, matching the processor graph so the
-    /// two can be read against each other.
-    private static let historyLength = 30
+    private var recent = RecentSamples()
 
     private var sampler: VisibleSampler?
+    private var interval: TimeInterval = 1
 
     public init() {}
 
     public func start(visibility: PanelVisibility, scale: Double) {
-        let sampler = VisibleSampler(interval: 1.0 * scale, visibility: visibility) { [weak self] in
+        interval = 1.0 * scale
+        let sampler = VisibleSampler(interval: interval, visibility: visibility) { [weak self] in
             self?.sample()
         }
         self.sampler = sampler
@@ -32,19 +32,15 @@ public final class MemoryMonitor: ObservableObject {
     public func stop() {
         sampler?.stop()
         sampler = nil
-        // Drop the shape as well as the reading. A graph resuming with samples
-        // from before the panel was last shut would draw a jump that never
-        // happened across a gap that could be hours.
         snapshot = nil
+        recent = RecentSamples()
         history = []
     }
 
     private func sample() {
         guard let fresh = MemoryReader.read() else { return }
         if fresh != snapshot { snapshot = fresh }
-        history.append(fresh.fraction)
-        if history.count > Self.historyLength {
-            history.removeFirst(history.count - Self.historyLength)
-        }
+        recent.add(fresh.fraction, at: Date(), every: interval)
+        history = recent.values
     }
 }

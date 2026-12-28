@@ -398,6 +398,15 @@ public final class BatteryMonitor: ObservableObject {
     /// reaching a main-actor value, which Swift 6 rejects outright.
     package nonisolated static let nearlyFull = 95
 
+    /// The Mac's own battery, out of everything that can power it.
+    ///
+    /// A backup supply on a USB cable is listed beside it, in no promised order,
+    /// and reading whichever came first could put the supply's charge on the row
+    /// that says Battery.
+    package nonisolated static func battery(among sources: [[String: Any]]) -> [String: Any]? {
+        sources.first { $0[kIOPSTypeKey as String] as? String == kIOPSInternalBatteryType } ?? sources.first
+    }
+
     /// What the battery is doing, from the three things IOKit reports.
     ///
     /// Pure and package-visible so the checks can pin every combination without
@@ -534,10 +543,10 @@ public final class BatteryMonitor: ObservableObject {
             return
         }
 
-        for source in sources {
-            guard let description = IOPSGetPowerSourceDescription(blob, source)?
-                .takeUnretainedValue() as? [String: Any] else { continue }
-
+        let descriptions = sources.compactMap {
+            IOPSGetPowerSourceDescription(blob, $0)?.takeUnretainedValue() as? [String: Any]
+        }
+        if let description = Self.battery(among: descriptions) {
             let current = description[kIOPSCurrentCapacityKey as String] as? Int ?? 0
             let maximum = description[kIOPSMaxCapacityKey as String] as? Int ?? 100
             let newPercentage = maximum > 0 ? Int((Double(current) / Double(maximum)) * 100.0) : current

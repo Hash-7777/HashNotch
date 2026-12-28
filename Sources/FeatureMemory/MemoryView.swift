@@ -34,7 +34,7 @@ struct MemoryDetailView: View {
         case .percent:
             return "\(Int((snapshot.fraction * 100).rounded()))%"
         case .number, .graph, .numberAndGraph:
-            return "\(Formatters.bytes(Int64(snapshot.usedBytes))) / \(Formatters.bytes(Int64(snapshot.totalBytes)))"
+            return "\(Formatters.memory(snapshot.usedBytes)) / \(Formatters.memory(snapshot.totalBytes))"
         }
     }
 

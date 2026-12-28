@@ -5,8 +5,8 @@ import HashNotchKit
 /// Publishes processor load, and the shape of the last little while.
 ///
 /// Load is a difference between two tick readings, so the first sample after
-/// opening the panel produces no number — there is nothing yet to compare it
-/// with. The reading after it, a second later, is the first real one.
+/// opening the panel produces no number — there is nothing recent to compare it
+/// with. The reading after it, half a second later, is the first real one.
 @MainActor
 public final class CPUMonitor: ObservableObject {
     /// 0...1, or nil until two readings exist.
@@ -14,19 +14,27 @@ public final class CPUMonitor: ObservableObject {
     /// Recent loads, oldest first, for the graph.
     @Published public private(set) var history: [Double] = []
 
-    /// Half a minute at a sample a second. Long enough to show a spike that has
-    /// already passed, short enough to still be about now.
-    private static let historyLength = 30
+    private var recent = RecentSamples()
 
     private var sampler: VisibleSampler?
-    private var previous: CPUTicks?
+    private var interval: TimeInterval = 1
+    private var previous: (ticks: CPUTicks, at: Date)?
+    private let read: () -> CPUTicks?
 
-    public init() {}
+    public convenience init() { self.init(read: CPUReader.ticks) }
+
+    /// `read` is handed in so the checks can say what the counters did.
+    package init(read: @escaping () -> CPUTicks?) {
+        self.read = read
+    }
 
     public func start(visibility: PanelVisibility, scale: Double) {
-        // A second is the natural grain: the counters are ticks, and a shorter
-        // window divides two small numbers and reports noise as load.
-        let sampler = VisibleSampler(interval: 1.0 * scale, visibility: visibility) { [weak self] in
+        // A second is the natural grain: the counters are ticks, and a much
+        // shorter window divides two small numbers and reports noise as load.
+        interval = 1.0 * scale
+        let sampler = VisibleSampler(
+            interval: interval, visibility: visibility, secondAfter: 0.5
+        ) { [weak self] in
             self?.sample()
         }
         self.sampler = sampler
@@ -36,21 +44,27 @@ public final class CPUMonitor: ObservableObject {
     public func stop() {
         sampler?.stop()
         sampler = nil
-        // Drop the baseline as well as the samples. Comparing against a reading
-        // from before the panel was last shut would report the average across
-        // the gap — which could be hours — as though it were the load now.
         previous = nil
         load = nil
+        recent = RecentSamples()
         history = []
     }
 
     private func sample() {
-        guard let now = CPUReader.ticks() else { return }
-        defer { previous = now }
-        guard let previous, let value = previous.load(to: now) else { return }
+        guard let ticks = read() else { return }
+        let now = Date()
+        defer { previous = (ticks, now) }
+        guard let previous,
+              !VisibleSampler.isStale(after: now.timeIntervalSince(previous.at), interval: interval)
+        else {
+            // A load from before the panel was shut is not the load now.
+            load = nil
+            return
+        }
+        guard let value = previous.ticks.load(to: ticks) else { return }
 
         load = value
-        history.append(value)
-        if history.count > Self.historyLength { history.removeFirst(history.count - Self.historyLength) }
+        recent.add(value, at: now, every: interval)
+        history = recent.values
     }
 }

@@ -27,6 +27,10 @@ public final class VisibleSampler {
     /// The panel is opened by brushing past the notch, so those stacked up: a
     /// run that opened and closed it eighty times climbed 34 MB doing nothing.
     private var pendingStart: DispatchWorkItem?
+    /// How soon after the first sample of an opening the second is taken, for a
+    /// reading that is a change between two and has nothing to say after one.
+    private let second: TimeInterval?
+    private var secondSample: DispatchWorkItem?
     /// When this last read anything, so a reopen does not repeat work that is
     /// still current.
     private var lastSampled = Date.distantPast
@@ -34,8 +38,10 @@ public final class VisibleSampler {
     public init(
         interval: TimeInterval,
         visibility: PanelVisibility,
+        secondAfter second: TimeInterval? = nil,
         sample: @escaping () -> Void
     ) {
+        self.second = second
         self.interval = interval
         self.visibility = visibility
         self.sample = sample
@@ -58,6 +64,8 @@ public final class VisibleSampler {
         guard running else {
             pendingStart?.cancel()
             pendingStart = nil
+            secondSample?.cancel()
+            secondSample = nil
             sampler?.stop()
             sampler = nil
             return
@@ -101,5 +109,23 @@ public final class VisibleSampler {
         }
         self.sampler = sampler
         sampler.start()
+
+        guard let second else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.visibility.isOpen else { return }
+            self.sample()
+        }
+        secondSample = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + second, execute: work)
+    }
+
+    /// Whether the last reading is too old to measure a change against.
+    ///
+    /// Anything worked out from two readings is an average over the time between
+    /// them, so it is only "now" when they are a moment apart. After the panel
+    /// has been shut, or the Mac asleep, the last one can be hours old, and
+    /// measuring against it would report those hours as this second.
+    package nonisolated static func isStale(after gap: TimeInterval, interval: TimeInterval) -> Bool {
+        gap > interval * 3
     }
 }

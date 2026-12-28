@@ -19,7 +19,6 @@ public struct TempSensor: Identifiable, Equatable {
 public final class ThermalMonitor: ObservableObject {
     @Published public private(set) var state: ProcessInfo.ThermalState = .nominal
     @Published public private(set) var sensors: [TempSensor] = []
-    @Published public private(set) var hottestCelsius: Double?
 
     /// Where the readings come from: the HID event system if this Mac has it,
     /// and the SMC otherwise.
@@ -123,7 +122,7 @@ public final class ThermalMonitor: ObservableObject {
         _ readings: [(name: String, celsius: Double)]
     ) -> [TempSensor] {
         var byCategory: [String: Double] = [:]
-        for reading in readings {
+        for reading in readings where !isCalibration(reading.name) {
             let category = friendlyCategory(for: reading.name)
             byCategory[category] = max(byCategory[category] ?? 0, reading.celsius)
         }
@@ -134,6 +133,16 @@ public final class ThermalMonitor: ObservableObject {
                 let r = categoryOrder.firstIndex(of: right.name) ?? categoryOrder.count
                 return l == r ? left.name < right.name : l < r
             }
+    }
+
+    /// Whether a "sensor" is the constant the others are calibrated against.
+    ///
+    /// Apple Silicon lists one for each power controller, `PMU tcal`, among the
+    /// real ones. It reads 51.85° whatever the Mac is doing, and a row shows the
+    /// hottest of its sensors, so with this in it no Mac was ever cooler than
+    /// 52°.
+    package nonisolated static func isCalibration(_ rawName: String) -> Bool {
+        rawName.lowercased().contains("tcal")
     }
 
     /// What an SMC key is about, from the letter after the T.
@@ -177,8 +186,6 @@ public final class ThermalMonitor: ObservableObject {
     private func apply(_ newSensors: [TempSensor]) {
         // Publish only on change so steady temperatures cause no redraws.
         if newSensors != sensors { sensors = newSensors }
-        let newHottest = newSensors.first?.celsius
-        if newHottest != hottestCelsius { hottestCelsius = newHottest }
     }
 
     /// Maps a raw sensor name to a friendly, human category.
@@ -202,9 +209,9 @@ public final class ThermalMonitor: ObservableObject {
         // how full the disk is, and two unrelated numbers under one word is a
         // readout that has to be worked out rather than glanced at.
         if name.contains("ssd") || name.contains("nand") || name.contains("flash") { return "Drive" }
-        // PMU / SOC / die / calibration sensors are the main chip — call it the processor.
+        // PMU / SOC / die sensors are the main chip — call it the processor.
         if name.contains("soc") || name.contains("pmu") || name.contains("tdie")
-            || name.contains("tcal") || name.contains("tdev") || name.contains("die") {
+            || name.contains("tdev") || name.contains("die") {
             return "Processor"
         }
         if name.contains("air") || name.contains("ambient") || name.contains("prox") { return "System" }

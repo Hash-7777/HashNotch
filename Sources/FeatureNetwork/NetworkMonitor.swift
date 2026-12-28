@@ -27,9 +27,8 @@ public final class NetworkMonitor: ObservableObject {
     /// first one is only a starting point to measure from.
     @Published package private(set) var breakdown = AppBreakdown()
 
-    /// Half a minute of samples. Held here rather than in the view so the shape
-    /// survives a redraw.
-    private static let historyLength = 30
+    private var recentUp = RecentSamples()
+    private var recentDown = RecentSamples()
 
     /// What the graphs are drawn against: the busiest moment still in view, or
     /// a floor of 8 Mb/s — otherwise an idle link has its own noise magnified
@@ -51,8 +50,6 @@ public final class NetworkMonitor: ObservableObject {
     /// How soon after a fresh baseline the second reading is taken, so a speed
     /// appears almost as the panel opens instead of a whole interval later.
     private static let settle: TimeInterval = 0.5
-    private var settling: DispatchWorkItem?
-    private weak var visibility: PanelVisibility?
 
     /// How often the ledger is brought up to date when nothing is watching.
     ///
@@ -125,7 +122,6 @@ public final class NetworkMonitor: ObservableObject {
         showsApps: Bool = SettingsStore.defaultNetworkShowsApps,
         defaults: UserDefaults = .standard
     ) {
-        self.visibility = visibility
         self.period = period
         self.showsApps = showsApps
         self.defaults = defaults
@@ -140,7 +136,9 @@ public final class NetworkMonitor: ObservableObject {
 
         // Throughput is only ever drawn in the panel, so it is measured only
         // while the panel is open.
-        sampler = VisibleSampler(interval: effectiveInterval, visibility: visibility) { [weak self] in
+        sampler = VisibleSampler(
+            interval: effectiveInterval, visibility: visibility, secondAfter: Self.settle
+        ) { [weak self] in
             self?.sample()
         }
         sampler?.start()
@@ -171,6 +169,8 @@ public final class NetworkMonitor: ObservableObject {
         sampler?.stop()
         sampler = nil
         forgetSpeed()
+        recentUp = RecentSamples()
+        recentDown = RecentSamples()
         upHistory = []
         downHistory = []
         usageSampler?.stop()
@@ -341,24 +341,6 @@ public final class NetworkMonitor: ObservableObject {
         if next != breakdown { breakdown = next }
     }
 
-    /// Whether the previous reading is too old to diff against.
-    ///
-    /// Throughput is a difference over time, so it is only meaningful between
-    /// two readings taken a moment apart. After the panel has been shut — or
-    /// the Mac asleep — the last reading can be hours old, and diffing against
-    /// it would report an average over that whole period as if it were the
-    /// speed right now. Such a reading is thrown away and used as the new
-    /// baseline instead, and the speed from before the gap goes with it: the
-    /// readout shows a dash for the half-second until there is one to show.
-    ///
-    /// Pure and package-visible so the checks can pin it.
-    package nonisolated static func isStaleBaseline(
-        dt: TimeInterval,
-        interval: TimeInterval
-    ) -> Bool {
-        dt > interval * 3
-    }
-
     private func sample() {
         let sampledAt = Date()
         let now = sampledAt.timeIntervalSinceReferenceDate
@@ -371,12 +353,14 @@ public final class NetworkMonitor: ObservableObject {
         // waiting for the minute timer.
         fold(reading: reading, now: sampledAt)
 
-        guard !Self.isStaleBaseline(dt: dt, interval: effectiveInterval) else {
+        // Too long since the last reading to call the difference a speed, so
+        // this one becomes the new starting point and the speed from before the
+        // gap goes with the old one: a dash is shown until there is one to show.
+        guard !VisibleSampler.isStale(after: dt, interval: effectiveInterval) else {
             lastRx = counters.received
             lastTx = counters.sent
             lastTime = now
             forgetSpeed()
-            settleSoon()
             return
         }
 
@@ -399,12 +383,10 @@ public final class NetworkMonitor: ObservableObject {
         // The history takes every sample, including the ones too small to
         // change the printed number — a graph of only the changes would be a
         // graph with the quiet parts cut out.
-        upHistory.append(newUpload)
-        downHistory.append(newDownload)
-        if upHistory.count > Self.historyLength {
-            upHistory.removeFirst(upHistory.count - Self.historyLength)
-            downHistory.removeFirst(downHistory.count - Self.historyLength)
-        }
+        recentUp.add(newUpload, at: sampledAt, every: effectiveInterval)
+        recentDown.add(newDownload, at: sampledAt, every: effectiveInterval)
+        upHistory = recentUp.values
+        downHistory = recentDown.values
 
         lastRx = counters.received
         lastTx = counters.sent
@@ -413,23 +395,7 @@ public final class NetworkMonitor: ObservableObject {
 
     /// Put down a speed that describes a moment now past.
     private func forgetSpeed() {
-        settling?.cancel()
-        settling = nil
         if uploadBytesPerSec != nil { uploadBytesPerSec = nil }
         if downloadBytesPerSec != nil { downloadBytesPerSec = nil }
-    }
-
-    /// Take the second reading early, if the panel is still open by then.
-    private func settleSoon() {
-        let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.settling = nil
-                guard self.visibility?.isOpen == true else { return }
-                self.sample()
-            }
-        }
-        settling = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settle, execute: work)
     }
 }

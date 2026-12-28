@@ -47,6 +47,20 @@ All notable changes to HashNotch are recorded here.
   its waiting time through a lock, instead of starting again.
 - **A full feed keeps the newest alert.** With more than eight entries in it, the
   one just posted was the one left out.
+- **A cool Mac reads as cool.** One of the values Apple Silicon lists among its
+  temperature sensors is a constant, 51.85°, that the others are calibrated
+  against. It was taken for a reading, so the processor never showed less than
+  52°. It is now left out.
+- **Memory is counted the way it is sold.** A Mac with 8 GB said "8.59 GB",
+  because memory was given in a disk's units. It now says 8 GB, and what is in
+  use matches Activity Monitor.
+- **The processor's first figure is about now.** Opening the panel showed the
+  average since it was last open, which could be hours, for a second. It now
+  shows a dash for half a second, then the load.
+- **The graphs show the last half-minute and nothing older.** Samples from the
+  last time the panel was open were joined to the new ones.
+- **A backup power supply is not taken for the battery.** With one connected, its
+  charge could be shown as the Mac's own.
 - **A size just under the next unit is given in that unit.** 999.9 MB read as
   "1000 MB". It is "1 GB".
 - **Nothing is read while the Mac is locked, even when the display wakes.** A

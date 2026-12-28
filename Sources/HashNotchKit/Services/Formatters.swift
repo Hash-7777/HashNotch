@@ -51,14 +51,23 @@ public enum Formatters {
         scaled(count, units: [" B", " KB", " MB", " GB", " TB"])
     }
 
+    /// An amount of memory, in the units memory is sold and shown in.
+    ///
+    /// Powers of 1024, unlike a disk. A Mac with 8 GB in it holds 8,589,934,592
+    /// bytes, and in a disk's units that is "8.59 GB" — a figure no Mac was
+    /// ever sold with, and not the one Activity Monitor gives.
+    public static func memory(_ count: UInt64) -> String {
+        scaled(Int64(clamping: count), units: [" B", " KB", " MB", " GB", " TB"], step: 1_024)
+    }
+
     /// A count in the largest unit it reaches, where reaching is judged on the
     /// figure as printed: 999.9 million bytes rounds to a thousand megabytes,
     /// which is a gigabyte and has to say so.
-    private static func scaled(_ count: Int64, units: [String]) -> String {
+    private static func scaled(_ count: Int64, units: [String], step: Double = 1_000) -> String {
         var value = Double(max(0, count))
         var unit = 0
-        while unit < units.count - 1, value >= (unit == 0 ? 1_000 : 999.5) {
-            value /= 1_000
+        while unit < units.count - 1, value >= (unit == 0 ? step : step - 0.5) {
+            value /= step
             unit += 1
         }
         return trimmed(value) + units[unit]

@@ -14,11 +14,10 @@ public final class GPUMonitor: ObservableObject {
     /// row can say so instead of holding a dash forever.
     @Published public private(set) var isAvailable = true
 
-    /// Half a minute at a sample a second, matching the processor graph so the
-    /// two can be read against each other.
-    private static let historyLength = 30
+    private var recent = RecentSamples()
 
     private var sampler: VisibleSampler?
+    private var interval: TimeInterval = 1
     private let read: () -> Double?
 
     /// `read` is a parameter so the checks can drive the monitor without a
@@ -30,7 +29,8 @@ public final class GPUMonitor: ObservableObject {
     }
 
     public func start(visibility: PanelVisibility, scale: Double) {
-        let sampler = VisibleSampler(interval: 1.0 * scale, visibility: visibility) { [weak self] in
+        interval = 1.0 * scale
+        let sampler = VisibleSampler(interval: interval, visibility: visibility) { [weak self] in
             self?.sample()
         }
         self.sampler = sampler
@@ -40,10 +40,8 @@ public final class GPUMonitor: ObservableObject {
     public func stop() {
         sampler?.stop()
         sampler = nil
-        // Drop the shape as well as the reading, for the same reason the
-        // processor does: a graph that resumed with samples from before the
-        // panel was last shut would draw a line across a gap it never measured.
         load = nil
+        recent = RecentSamples()
         history = []
         isAvailable = true
     }
@@ -55,7 +53,7 @@ public final class GPUMonitor: ObservableObject {
         }
         if !isAvailable { isAvailable = true }
         load = value
-        history.append(value)
-        if history.count > Self.historyLength { history.removeFirst(history.count - Self.historyLength) }
+        recent.add(value, at: Date(), every: interval)
+        history = recent.values
     }
 }
