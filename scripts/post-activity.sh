@@ -5,7 +5,8 @@
 # activities). Activities MERGE by id — posting replaces your previous activity
 # with the same id and leaves other posters' activities alone.
 #
-# Two kinds. A COUNTDOWN is something still happening, and shows its time left:
+# Two kinds. A COUNTDOWN is something still happening. It stands until its time
+# is up, and after a minute says how long it has been there:
 #   ./scripts/post-activity.sh "Food delivery" "Rider on the way" bicycle 12
 #      title ------------------^  subtitle -----^          icon ---^  ^-- minutes left
 #   ./scripts/post-activity.sh --id build "Building app" "release" hammer 10

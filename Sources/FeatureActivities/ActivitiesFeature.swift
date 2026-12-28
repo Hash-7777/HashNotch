@@ -22,37 +22,6 @@ public final class ActivitiesFeature: NotchFeature {
     /// colour can never describe different things.
     public var outlineTint: Color? { Self.tint(for: monitor.activities.first) }
 
-    /// Green for something that has finished, amber for something waiting on
-    /// you, nothing for work still going on.
-    ///
-    /// The distinction is the one the feed already makes, and it is the
-    /// difference between a fact and a request. A notice — anything posted with
-    /// a time to dismiss itself after — is a job reporting that it is over: an
-    /// AI tool finishing a turn, a build completing. Nothing is being asked of
-    /// you and nothing went wrong, so it is green — the same green the battery
-    /// wears when it is charging or full, because it is being used to say the
-    /// same thing: this is fine, and there is nothing for you to do.
-    ///
-    /// Something posted with a deadline and no dismissal is waiting for an
-    /// answer — the tool that stopped to ask permission, and cannot go on
-    /// until somebody replies. That earns amber, because until it is dealt
-    /// with, nothing else is happening either.
-    ///
-    /// Work that is merely in progress gets no colour at all. The strip is
-    /// already showing it; lighting the whole island for a download that is
-    /// forty percent through would spend the signal on something nobody has to
-    /// act on, and a colour that appears for everything announces nothing.
-    ///
-    /// Deliberately not written in terms of any particular tool. The feed is
-    /// open to anything on the Mac that wants to post to it, and the rule is
-    /// asked of every poster alike.
-    /// The colour for the badge beside the words: the activity's own colour
-    /// where it has one, and the app's accent for work that is merely in
-    /// progress and lights no edge at all.
-    ///
-    /// One rule for both the badge and the ring around the notch, because they
-    /// are one signal. A green ring with an accent-coloured badge inside it
-    /// would read as two things happening at once.
     /// A logo is drawn larger than a symbol, because it is not sitting in one.
     ///
     /// `size` is the room a SYMBOL takes: the glyph plus the tinted disc behind
@@ -94,14 +63,48 @@ public final class ActivitiesFeature: NotchFeature {
         return min(1, (waitedSeconds - start) / (full - start))
     }
 
+    /// The colour for the badge beside the words: the activity's own colour
+    /// where it has one, and the app's accent for work that is merely in
+    /// progress and lights no edge at all.
+    ///
+    /// One rule for both the badge and the ring around the notch, because they
+    /// are one signal. A green ring with an accent-coloured badge inside it
+    /// would read as two things happening at once.
     package static func markTint(for activity: LiveActivity, accent: Color) -> Color {
         tint(for: activity) ?? accent
     }
 
+    /// Green for something that has finished, amber for something waiting on
+    /// you, nothing for work still going on.
+    ///
+    /// The distinction is the one the feed already makes, and it is the
+    /// difference between a fact and a request. A notice — anything posted with
+    /// a time to dismiss itself after — is a job reporting that it is over: an
+    /// AI tool finishing a turn, a build completing. Nothing is being asked of
+    /// you and nothing went wrong, so it is green — the same green the battery
+    /// wears when it is charging or full, because it is being used to say the
+    /// same thing: this is fine, and there is nothing for you to do.
+    ///
+    /// Something posted with a deadline and no dismissal is waiting for an
+    /// answer — the tool that stopped to ask permission, and cannot go on
+    /// until somebody replies. That earns amber, because until it is dealt
+    /// with, nothing else is happening either. So does a notice with a raised
+    /// hand on it: it leaves by itself, but it is asking all the same.
+    ///
+    /// Work that is merely in progress gets no colour at all. The strip is
+    /// already showing it; lighting the whole island for a download that is
+    /// forty percent through would spend the signal on something nobody has to
+    /// act on, and a colour that appears for everything announces nothing.
+    ///
+    /// Deliberately not written in terms of any particular tool. The feed is
+    /// open to anything on the Mac that wants to post to it, and the rule is
+    /// asked of every poster alike.
     package static func tint(for activity: LiveActivity?) -> Color? {
         guard let activity else { return nil }
+        if activity.asksForYou || activity.showsCountdown {
+            return Color(red: 1.0, green: 0.72, blue: 0.20)
+        }
         if activity.isNotice { return Color(red: 0.30, green: 0.85, blue: 0.39) }
-        if activity.showsCountdown { return Color(red: 1.0, green: 0.72, blue: 0.20) }
         return nil
     }
 
@@ -110,6 +113,8 @@ public final class ActivitiesFeature: NotchFeature {
     }
 
     public func stop() { monitor.stop() }
+
+    public func suspend() { monitor.suspend() }
 
     public func makeCompactLeadingView(context: FeatureContext) -> AnyView? {
         AnyView(ActivitiesIconView(monitor: monitor, theme: context.theme))

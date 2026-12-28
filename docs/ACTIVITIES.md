@@ -33,17 +33,32 @@ anything about the tool posting to it.
 | `icon` | Any SF Symbol name. Falls back to a generic badge. |
 | `subtitle` | A second line in the panel, dimmed beside the title on the strip. |
 | `progress` | `0`–`1`. Draws a bar. |
-| `endsAt` | ISO 8601. Drives a live countdown, and the row disappears on its own when it passes. |
-| `dismissAfter` | Seconds, from 1 to 30 — anything longer is brought back to 30. For something that **already happened**: no timer is drawn and the notice leaves by itself. |
+| `endsAt` | ISO 8601. The row stands until then and is gone within two seconds of it. |
+| `dismissAfter` | Seconds, from 1 to 30 — anything longer is brought back to 30. For something that **already happened**: the notice leaves by itself. How long it stays is set in Settings, and this is what is used until somebody changes that. |
 | `image` | Path to a logo shown instead of the symbol. |
 | `app` | Path to an installed `.app` — the row becomes clickable and brings it forward. |
 
 ### Two kinds
 
-A **countdown** is something still happening, and shows its time left — use
-`endsAt`. A **notice** is something that already finished — use `dismissAfter`
-instead. A number ticking down beside the word "finished" only ever asked you to
-watch something that was already over.
+Something **standing** is still going on, or waiting for you — use `endsAt`. It
+is amber, stays until it is taken down or its time is up, and after the first
+minute says how long it has been there. A **notice** is something that already
+finished — use `dismissAfter`. It is green, says only its title, and leaves by
+itself.
+
+A notice with a raised hand for its icon (`hand.raised`, `hand.raised.fill`) is
+asking rather than reporting. It is amber, keeps its subtitle, and stays at least
+as long as it asked to. That is for a tool that cannot take its question back
+once it is answered. One that can should post it standing, and clear it.
+
+### What is shown first
+
+The strip has room for one. Notices come first, the newest in front and any that
+are asking ahead of the rest, because a notice is gone in seconds and what was
+standing behind it is still there afterwards.
+
+Posting the very same notice again shows it again. One that was posted while the
+app was closed or the Mac locked is not shown late.
 
 ### From the shell
 
@@ -56,7 +71,7 @@ watch something that was already over.
 ### It is treated as untrusted
 
 Anything running as you can write this file, so nothing in it is taken on
-trust: the file is capped at 256 KB and 8 activities, every string is
+trust: the file is capped at 256 KB and 8 activities, the newest kept, every string is
 length-limited, `progress` is clamped, a logo is refused unless it is a readable
 image under 4 MB, and `app` must be a real `.app` bundle **inside a standard
 applications folder**, opened only when you click the row. See
@@ -94,10 +109,8 @@ only this feed file, and the installer backs up your Claude settings first.
 > next.
 >
 > You do not have to remember. When the copy in your home folder is older than
-> the one the app ships, the panel says so and offers to copy the command for
-> you — it never runs it, because that edits `~/.claude/settings.json` and this
-> app does not change another tool's settings because a cursor went past the
-> notch. The notice compares version numbers rather than file contents, so
+> the one the app ships, the panel says so, with an **Update** button that runs
+> the installer for you. Nothing runs until you press it. The notice compares version numbers rather than file contents, so
 > editing your own copy of the hook does not produce a warning that will not go
 > away.
 
@@ -105,8 +118,8 @@ only this feed file, and the installer backs up your Claude settings first.
 > `~/.hashnotch/logos/claude.png`. No logos ship with the app — those marks
 > belong to the tools they represent, not to this one.
 
-**HashCortX** and **HashCerebrum** post to the same feed and need nothing
-installed.
+**HashCortX**, **HashGentic** and **HashCerebrum** post to the same feed and need
+nothing installed.
 
 ---
 
@@ -183,7 +196,7 @@ untrusted whoever writes it.
 ## Your AI usage
 
 Today's token use, one glance away. The strip shows a running total; the panel
-breaks it down per tool — Claude Code, HashCortX, HashCerebrum — counted the
+breaks it down per tool — Claude Code, HashCortX, HashCerebrum, Hash LMG — counted the
 same way [HashMeterAi](https://github.com/Hash-7777/HashMeterAi) counts them, so
 the two always agree.
 

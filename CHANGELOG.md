@@ -16,6 +16,12 @@ All notable changes to HashNotch are recorded here.
   "com.apple.WebKi" is now under the app that showed the page, helpers count as
   the app they belong to, names are no longer cut short, and macOS's own
   services say what they do, such as "iCloud" or "Notifications".
+- **A tool that needs you is amber, however it asks.** A notice with a raised
+  hand was drawn green, like a finished job, and lost its reason. It is now
+  amber, keeps the reason, and stays at least as long as it asked to.
+- **A new notice comes to the front.** One that arrived while a question was
+  standing stayed behind it and left without being seen. It now shows for its
+  few seconds and hands the notch back.
 
 ### Fixed
 
@@ -30,6 +36,17 @@ All notable changes to HashNotch are recorded here.
   took its alert back. It is now still there when the app opens again, and the
   alert stays with macOS in between. A focus stretch keeps its alert the same
   way. Switching Focus off in Settings now ends the stretch.
+- **The same alert twice is shown twice.** A tool whose alerts always read the
+  same, such as "HashGentic finished", lit the notch once and was then taken for
+  the old alert being read again.
+- **Alerts are heard from a folder made later.** Where to listen was settled when
+  the app opened, so the first alert from a tool that had never posted before
+  could go unseen until a restart. A feed written over in place is heard too.
+- **Old alerts stay gone.** One left in the file came back each time the app
+  opened or the Mac was unlocked. A question that is still standing now keeps
+  its waiting time through a lock, instead of starting again.
+- **A full feed keeps the newest alert.** With more than eight entries in it, the
+  one just posted was the one left out.
 - **Nothing is read while the Mac is locked, even when the display wakes.** A
   display that lit up on the login window started the indicators again, and
   counted as coming back, which cut the "while you were away" line short.

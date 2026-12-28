@@ -893,6 +893,8 @@ MainActor.assumeIsolated {
     speedReadingChecks()
     appReadingChecks()
     programNameChecks()
+    alertRuleChecks()
+    alertFeedChecks()
 
     // Data used. The figure is built from the kernel's per-interface counters,
     // which count from whenever each interface came up, so every rule below is
@@ -1922,8 +1924,13 @@ MainActor.assumeIsolated {
     let expired = companionDir.appendingPathComponent("sample.expired.activity.json")
     try? Data("[{\"id\":\"example\",\"title\":\"Sample finished\",\"expiresAt\":\(companionStamp + 60),\"dismissAfter\":4}]".utf8).write(to: companionFinished)
     try? Data("[{\"id\":\"expired\",\"title\":\"Older sample\",\"expiresAt\":\(companionStamp - 60)}]".utf8).write(to: expired)
-    check("local snapshots combine with the legacy feed and drop expired entries",
-          ActivitiesReader.combine(legacy: parsed, folder: companionDir, now: companionNow).map(\.id) == ["example", "a", "b"])
+    let companionShared = companionDir.appendingPathComponent(".hashnotch")
+    try? FileManager.default.createDirectory(at: companionShared, withIntermediateDirectories: true)
+    try? Data(#"[{"id":"a","title":"First"},{"id":"b","title":"Second"}]"#.utf8)
+        .write(to: companionShared.appendingPathComponent(ActivitiesReader.feedName))
+    let companionFeeds = ActivitiesReader.files(home: companionDir, snapshots: companionDir, now: companionNow)
+    check("local snapshots combine with the shared feed and drop expired entries",
+          companionFeeds.flatMap(\.items).map(\.id) == ["example", "a", "b"])
     let usage = companionDir.appendingPathComponent("sample.usage.json")
     try? Data("{\"source\":\"Sample App\",\"at\":\(companionStamp),\"input\":15,\"output\":5,\"measured\":1}".utf8).write(to: usage)
     check("local token snapshots count a source once on the current day",
@@ -1932,10 +1939,10 @@ MainActor.assumeIsolated {
     let oversizedSnapshot = companionDir.appendingPathComponent("sample.oversized.activity.json")
     try? Data(repeating: 65, count: 4097).write(to: oversizedSnapshot)
     check("the snapshot reader refuses an oversized file", LocalActivityFeed.read(oversizedSnapshot, maxBytes: 4096) == nil)
-    let firstIdentity = ActivitiesMonitor.folderIdentity(companionDir)
+    let firstIdentity = FolderFollower.identity(of: companionDir)
     try? FileManager.default.removeItem(at: companionDir)
     check("the feed folder has no identity once it is gone, so its return is noticed",
-          firstIdentity != nil && ActivitiesMonitor.folderIdentity(companionDir) == nil)
+          firstIdentity != nil && FolderFollower.identity(of: companionDir) == nil)
 
     let overflowing = (0..<20).map { "{\"id\": \"x\($0)\", \"title\": \"Item \($0)\"}" }
     let bigFeed = tempFile("[\(overflowing.joined(separator: ","))]")
@@ -2096,15 +2103,15 @@ MainActor.assumeIsolated {
 
     check(
         "a notice never seen before starts its clock",
-        ActivitiesMonitor.startsFresh(firstAlert, previously: nil)
+        ActivityLedger.startsFresh(firstAlert, previously: nil)
     )
     check(
         "re-reading the same notice does not restart its clock",
-        ActivitiesMonitor.startsFresh(firstAlert, previously: firstAlert) == false
+        ActivityLedger.startsFresh(firstAlert, previously: firstAlert) == false
     )
     check(
         "a later alert reusing the same id starts its own clock",
-        ActivitiesMonitor.startsFresh(secondAlert, previously: firstAlert)
+        ActivityLedger.startsFresh(secondAlert, previously: firstAlert)
     )
     // A standing request needs a clock of its own, and used not to get one.
     //
@@ -2121,15 +2128,15 @@ MainActor.assumeIsolated {
     )
     check(
         "a standing request starts its own clock",
-        ActivitiesMonitor.startsFresh(waitingRequest, previously: nil)
+        ActivityLedger.startsFresh(waitingRequest, previously: nil)
     )
     check(
         "and re-reading it does not restart that clock",
-        ActivitiesMonitor.startsFresh(waitingRequest, previously: waitingRequest) == false
+        ActivityLedger.startsFresh(waitingRequest, previously: waitingRequest) == false
     )
     check(
         "a request arriving under an id a notice used starts fresh, not from the notice",
-        ActivitiesMonitor.startsFresh(
+        ActivityLedger.startsFresh(
             waitingRequest,
             previously: LiveActivity(
                 id: "claude-code", icon: "checkmark", title: "Finished", subtitle: nil,
@@ -2255,25 +2262,13 @@ MainActor.assumeIsolated {
     try? FileManager.default.createDirectory(at: newFolder, withIntermediateDirectories: true)
     try? FileManager.default.createDirectory(at: oldFolder, withIntermediateDirectories: true)
 
-    check(
-        "with neither folder written, the new one is where it looks",
-        ActivitiesReader.feedURL(in: feedHome).path == newFolder.appendingPathComponent("activities.json").path
-    )
-    try? Data("[]".utf8).write(to: oldFolder.appendingPathComponent("activities.json"))
-    check(
-        "a poster still writing to the old folder is still read",
-        ActivitiesReader.feedURL(in: feedHome).path == oldFolder.appendingPathComponent("activities.json").path
-    )
-    try? Data("[]".utf8).write(to: newFolder.appendingPathComponent("activities.json"))
-    check(
-        "a poster that has moved is never shadowed by the old file",
-        ActivitiesReader.feedURL(in: feedHome).path == newFolder.appendingPathComponent("activities.json").path
-    )
     try? Data(#"[{"id":"mover","title":"New"},{"id":"newonly","title":"Here"}]"#.utf8)
         .write(to: newFolder.appendingPathComponent("activities.json"))
     try? Data(#"[{"id":"mover","title":"Stale"},{"id":"oldonly","title":"Still posting"}]"#.utf8)
         .write(to: oldFolder.appendingPathComponent("activities.json"))
-    let bothFeeds = ActivitiesReader.readFeeds(in: feedHome)
+    var bothLedger = ActivityLedger()
+    bothLedger.take(ActivitiesReader.files(home: feedHome, snapshots: feedHome, now: Date()), now: Date())
+    let bothFeeds = bothLedger.showing(now: Date(), preferring: nil)
     check(
         "an app still posting to the old folder shows while the new one is in use",
         bothFeeds.map(\.id) == ["mover", "newonly", "oldonly"]
@@ -2567,10 +2562,8 @@ MainActor.assumeIsolated {
     """)
     let noticed = ActivitiesReader.read(from: notices)
     func activity(_ id: String) -> LiveActivity? { noticed.first { $0.id == id } }
-    check("a notice draws no countdown", activity("n1")?.showsCountdown == false)
-    check("a notice reports no time left", activity("n1")?.secondsLeft(now: Date()) == nil)
-    check("a countdown still counts down", activity("n2")?.showsCountdown == true)
-    check("a countdown still reports time left", (activity("n2")?.secondsLeft(now: Date()) ?? 0) > 0)
+    check("a notice does not stand", activity("n1")?.showsCountdown == false)
+    check("something with an end does", activity("n2")?.showsCountdown == true)
     check("a too-short notice is clamped up", activity("n3")?.dismissAfter == 1)
     check("a too-long notice is clamped down", activity("n4")?.dismissAfter == 30)
 

@@ -2,21 +2,21 @@ import Foundation
 import SwiftUI
 import HashNotchKit
 
-/// Watches the activity feed and keeps a live `now` clock so countdowns tick.
+/// Watches the activity feeds and keeps what they say on the notch.
 ///
-/// Nothing here runs on a schedule unless it has to. The feed is watched rather
-/// than polled, the clock runs only while a countdown is actually on screen,
-/// and a notice is dismissed by a single timer set for the exact moment it is
-/// due. With nothing posted, this costs nothing.
+/// Nothing here runs on a schedule unless it has to. The feeds are watched
+/// rather than polled, the clock runs only while a request is standing, and a
+/// notice is dismissed by a single timer set for the exact moment it is due.
+/// With nothing posted, this costs nothing.
 @MainActor
 public final class ActivitiesMonitor: ObservableObject {
+    /// What to show, the most pressing first.
     @Published public private(set) var activities: [LiveActivity] = []
     @Published public private(set) var now: Date = Date()
     /// Whether the hook installed in the home folder is the one this build
     /// ships. `.unknown` until something has been read, so nothing is claimed
     /// before anything is known.
     @Published public private(set) var hookState: HookState = .unknown
-
 
     private let hookQueue = DispatchQueue(label: "com.hashnotch.hookcheck", qos: .utility)
     private var hookCheckedAt: Date = .distantPast
@@ -29,126 +29,71 @@ public final class ActivitiesMonitor: ObservableObject {
     /// that needs, and it is two file reads.
     private static let hookCheckInterval: TimeInterval = 60
 
-    private var watcher: DirectoryWatcher?
-    /// The folder the feed lived in under the app's former name, watched too
-    /// while it exists because some apps still post there.
-    private var oldFeedWatcher: DirectoryWatcher?
-    private var companionWatcher: DirectoryWatcher?
-    private var companionParent: DirectoryWatcher?
-    private var sampler: PollingSampler?
+    private let home: URL
+    private let snapshots: URL
+    /// One for each folder something can post to. A folder that is not there
+    /// yet is waited for, so the first app ever to post is heard the first time
+    /// it does.
+    private var followers: [FolderFollower] = []
+    private var ledger = ActivityLedger()
     private var clock: PollingSampler?
+    private var dismissalWork: DispatchWorkItem?
     private weak var presence: LivePresence?
 
-    /// When each activity was first seen, alongside the activity itself so a
-    /// NEW one under a reused id is recognised as new — which matters more than
-    /// it sounds, because a poster reuses one id for everything it sends.
-    ///
-    /// A notice says how long it wants to be shown for, not when it should go:
-    /// the writer has no idea when the app will next look at the file. A
-    /// request uses the same stamp to say how long it has been waiting.
-    private var firstSeen: [String: (activity: LiveActivity, at: Date)] = [:]
+    /// How long a notice stays. The poster suggests a duration; this is the
+    /// reader's preference, and the reader wins — it is your notch.
+    private weak var settings: SettingsStore?
+
+    public convenience init() {
+        self.init(
+            home: FileManager.default.homeDirectoryForCurrentUser,
+            snapshots: LocalActivityFeed.directory)
+    }
+
+    /// The folders are handed in so the checks can post to some of their own.
+    package init(home: URL, snapshots: URL) {
+        self.home = home
+        self.snapshots = snapshots
+    }
 
     /// When this activity first arrived, for anything that wants to say how
     /// long it has been standing there rather than how long it has left.
-    package func arrived(_ activity: LiveActivity) -> Date? { firstSeen[activity.id]?.at }
-
-    private var dismissalWork: DispatchWorkItem?
-
-    public init() {}
-
-    /// How long a notice stays, and whether a request waits. The poster
-    /// suggests a duration; this is the reader's preference, and the reader
-    /// wins — it is your notch.
-    private weak var settings: SettingsStore?
+    package func arrived(_ activity: LiveActivity) -> Date? { ledger.arrived(activity) }
 
     public func start(presence: LivePresence, settings: SettingsStore? = nil) {
         self.presence = presence
         self.settings = settings
+        followers = ActivitiesReader.feedFolders.map { name in
+            FolderFollower(home.appendingPathComponent(name, isDirectory: true),
+                           file: ActivitiesReader.feedName) { [weak self] in self?.reload() }
+        } + [FolderFollower(snapshots) { [weak self] in self?.reload() }]
         reload()
-        refreshHookState()
-        watchCompanion()
-        // The parent is a busy folder every app writes to, so a change there
-        // re-watches only when the feed folder itself appeared, went or was
-        // replaced — not each time another app saves something beside it.
-        companionParent = DirectoryWatcher(url: LocalActivityFeed.directory.deletingLastPathComponent()) { [weak self] in
-            guard let self, Self.folderIdentity(LocalActivityFeed.directory) != self.companionIdentity else { return }
-            self.watchCompanion()
-        }
-
-        // The feed changes when somebody posts, which is rarely and never on a
-        // schedule. Watch the folder rather than stat-ing the file forever —
-        // the folder, not the file, because the file is replaced by a rename
-        // and a file-level watch would go deaf after the first post.
-        watcher = DirectoryWatcher(url: ActivitiesReader.feedURL.deletingLastPathComponent()) {
-            [weak self] in self?.reload()
-        }
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let oldFolder = home.appendingPathComponent(ActivitiesReader.feedFolders[1], isDirectory: true)
-        if oldFolder.standardizedFileURL.path != ActivitiesReader.feedURL.deletingLastPathComponent().standardizedFileURL.path {
-            oldFeedWatcher = DirectoryWatcher(url: oldFolder) { [weak self] in self?.reload() }
-        }
-        if watcher == nil {
-            // The folder does not exist yet, so nothing has ever posted. Look
-            // for it occasionally, and switch to watching once it appears.
-            sampler = PollingSampler(interval: 3.0) { [weak self] in self?.lookForFolder() }
-            sampler?.start()
-        }
     }
 
+    /// Stops watching, and forgets what was seen.
     public func stop() {
-        watcher?.stop()
-        watcher = nil
-        oldFeedWatcher?.stop()
-        oldFeedWatcher = nil
-        companionWatcher?.stop()
-        companionWatcher = nil
-        companionParent?.stop()
-        companionParent = nil
-        sampler?.stop()
-        sampler = nil
+        suspend()
+        ledger = ActivityLedger()
+    }
+
+    /// Stops watching, and keeps what was seen.
+    ///
+    /// For a lock or a sleep, after which the same question may still be
+    /// standing and has been waiting the whole time.
+    public func suspend() {
+        followers.forEach { $0.stop() }
+        followers = []
         clock?.stop()
         clock = nil
         dismissalWork?.cancel()
         dismissalWork = nil
-        firstSeen.removeAll()
         presence?.setActive("activities", false)
     }
 
-    /// Nothing has ever posted. As soon as the folder exists, start watching it
-    /// and stop looking.
-    private func lookForFolder() {
-        let folder = ActivitiesReader.feedURL.deletingLastPathComponent()
-        guard let watcher = DirectoryWatcher(url: folder, onChange: { [weak self] in
-            self?.reload()
-        }) else { return }
-
-        self.watcher = watcher
-        sampler?.stop()
-        sampler = nil
-        reload()
-    }
-
-    /// The feed folder's device and inode, or nil when there is none.
-    private var companionIdentity: [UInt64]?
-
-    package nonisolated static func folderIdentity(_ url: URL) -> [UInt64]? {
-        var info = stat()
-        guard lstat(url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFDIR else { return nil }
-        return [UInt64(bitPattern: Int64(info.st_dev)), UInt64(info.st_ino)]
-    }
-
-    private func watchCompanion() {
-        // The directory can be created, removed, or replaced while the app is running.
-        companionIdentity = Self.folderIdentity(LocalActivityFeed.directory)
-        companionWatcher?.stop()
-        companionWatcher = DirectoryWatcher(url: LocalActivityFeed.directory) { [weak self] in
-            self?.reload()
-        }
-        reload()
-    }
-
     private func reload() {
-        apply(ActivitiesReader.read())
+        let now = Date()
+        ledger.take(ActivitiesReader.files(home: home, snapshots: snapshots, now: now), now: now)
+        show()
         // Riding on the feed rather than on a clock of its own. The feed
         // changes when a tool posts, and somebody who has just run the
         // installer is somebody about to use their tools — so the moment the
@@ -157,8 +102,8 @@ public final class ActivitiesMonitor: ObservableObject {
         refreshHookState()
     }
 
-    /// Looks at the installed hook, at most once a minute, off the main thread.
-    /// Read the installed hook's version again.
+    /// Read the installed hook's version again, at most once a minute and off
+    /// the main thread.
     ///
     /// Public because the settings page connects the hook and then needs the
     /// notice above it to stop saying it is out of date — the alternative is a
@@ -176,133 +121,59 @@ public final class ActivitiesMonitor: ObservableObject {
         }
     }
 
-    /// Whether this activity has just arrived, and so needs its own clock
-    /// started.
-    ///
-    /// True for anything never seen before, and for anything whose content
-    /// differs from the last post under the same id — which is what a genuinely
-    /// new alert looks like. False for a re-read of the same one, so its clock
-    /// keeps running from when it actually arrived rather than restarting on
-    /// every glance at the file.
-    ///
-    /// **It used to refuse to start a clock for a standing request**, on the
-    /// reasoning that only a self-dismissing notice needs one to count down
-    /// from. A request needs one too, for the opposite reason: it counts UP,
-    /// and how long an answer has been owed is the whole of what it has to say.
-    /// Refusing it had two consequences, and both were visible.
-    ///
-    /// A feed poster reuses one id for everything it sends — the Claude Code
-    /// hook posts every notice and every request under `claude-code` — so the
-    /// entry left behind by the last notice was still sitting there when a
-    /// request arrived. The request inherited it, and the notch reported a
-    /// question that had just been asked as having waited seven minutes.
-    /// Meanwhile the line that is meant to press harder the longer a request
-    /// stands had no arrival to measure from at all, so it never pressed.
-    ///
-    /// Nothing about a notice changes: a notice with no previous entry is still
-    /// fresh, a repeat of the same one is still not, and a request cannot
-    /// acquire a dismissal by being stamped, because when it dismisses is
-    /// decided by `dismissAfter` and it has none.
-    ///
-    /// Pure and package-visible: this is the decision that silently swallowed
-    /// every repeat alert, so it is pinned by the checks rather than left to be
-    /// re-derived by eye.
-    package nonisolated static func startsFresh(
-        _ activity: LiveActivity,
-        previously: LiveActivity?
-    ) -> Bool {
-        guard let previously else { return true }
-        return previously != activity
-    }
-
-    private func apply(_ fresh: [LiveActivity]) {
+    /// Works out what to show from what has already been read. No file is
+    /// opened here, so it costs nothing to ask again as time passes.
+    private func show() {
         let moment = Date()
-
-        // Remember when each notice arrived, and forget the ones that have gone.
-        //
-        // Keyed on the activity's CONTENT, not just its id. Posters reuse an id
-        // deliberately — that is how the feed merges — so "same id" says nothing
-        // about whether this is the same notice. Recording the arrival time
-        // against the id alone meant the second alert from any poster was judged
-        // against the first one's clock: already past its three seconds, so it
-        // was discarded before it drew. Every "Claude finished" after the very
-        // first one was swallowed in silence, which is the worst possible way
-        // for an alert to fail.
-        //
-        // Nothing sweeps the record clean either, which is why it survived: once
-        // a notice is dismissed there is no countdown running, no dismissal due,
-        // and no file change until the next post, so `apply` is not called again
-        // and a stale entry simply waits there for its next victim.
-        let ids = Set(fresh.map(\.id))
-        firstSeen = firstSeen.filter { ids.contains($0.key) }
-        for activity in fresh
-        where Self.startsFresh(activity, previously: firstSeen[activity.id]?.activity) {
-            firstSeen[activity.id] = (activity, moment)
-        }
-
         let preferred = settings?.alerts.noticeSeconds
-        let showing = fresh.filter { activity in
-            guard !activity.isExpired else { return false }
-            guard let seen = firstSeen[activity.id]?.at,
-                  let dismissal = activity.dismissalDate(firstSeen: seen, preferring: preferred)
-            else { return true }
-            return dismissal > moment
-        }
-
-        if showing != activities { activities = showing }
-        presence?.setActive("activities", !activities.isEmpty)
-        scheduleNextDismissal(from: moment)
-        updateClock()
+        let showing = ledger.showing(now: moment, preferring: preferred)
+        let changed = showing != activities
+        if changed { activities = showing }
+        presence?.setActive("activities", !showing.isEmpty)
+        // The colour of the island's edge belongs to whichever of these comes
+        // first, and the island does not watch this list. Without being told,
+        // a "finished" that took the place of a "needs you" kept its colour.
+        if changed { presence?.changed("activities") }
+        schedule(ledger.nextDeparture(of: showing, preferring: preferred), from: moment)
+        runClock(showing.contains(where: \.showsCountdown))
     }
 
-    /// The one-second clock exists only to move countdown digits. A notice
-    /// draws no timer, and an empty island needs no clock at all.
-    private func updateClock() {
-        let needsClock = activities.contains(where: \.showsCountdown)
-        if needsClock, clock == nil {
-            now = Date()
-            let clock = PollingSampler(interval: 1.0) { [weak self] in
-                guard let self else { return }
-                self.now = Date()
-                // A countdown reaching its end is the one thing the file watch
-                // will never announce, so re-evaluate as it ticks.
-                self.apply(ActivitiesReader.read())
-                // And how hard a standing request presses is worked out from
-                // this clock, by the island, while it draws. The island is not
-                // watching this clock — it watches which features are live, and
-                // this one has been live the whole time it has been waiting —
-                // so without this the line it traces would keep the urgency it
-                // had at the moment the request arrived, which is none.
-                self.presence?.changed("activities")
-            }
-            self.clock = clock
-            clock.start()
-        } else if !needsClock, clock != nil {
+    /// The one-second clock exists only for a request that is standing: to say
+    /// how long it has waited, and to take it down when it ends.
+    private func runClock(_ needed: Bool) {
+        guard needed else {
             clock?.stop()
             clock = nil
+            return
         }
+        guard clock == nil else { return }
+        let clock = PollingSampler(interval: 1.0) { [weak self] in
+            guard let self else { return }
+            self.now = Date()
+            self.show()
+            // How hard a standing request presses is worked out from this
+            // clock, by the island, while it draws. The island is not watching
+            // this clock — it watches which features are live, and this one has
+            // been live the whole time it has been waiting — so without this
+            // the line it traces would keep the urgency it had at the moment
+            // the request arrived, which is none.
+            self.presence?.changed("activities")
+        }
+        self.clock = clock
+        clock.start()
     }
 
     /// Wake exactly once, when the soonest notice is due to leave — something
     /// measured in seconds cannot wait for a tick that may not be running.
-    private func scheduleNextDismissal(from moment: Date) {
+    private func schedule(_ departure: Date?, from moment: Date) {
         dismissalWork?.cancel()
         dismissalWork = nil
-
-        let preferred = settings?.alerts.noticeSeconds
-        let due = activities.compactMap { activity -> Date? in
-            guard let seen = firstSeen[activity.id]?.at else { return nil }
-            return activity.dismissalDate(firstSeen: seen, preferring: preferred)
-        }
-        guard let soonest = due.min() else { return }
-
+        guard let departure else { return }
         let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated { self?.reload() }
+            MainActor.assumeIsolated { self?.show() }
         }
         dismissalWork = work
         DispatchQueue.main.asyncAfter(
-            deadline: .now() + max(0.05, soonest.timeIntervalSince(moment)),
-            execute: work
-        )
+            deadline: .now() + max(0.05, departure.timeIntervalSince(moment)), execute: work)
     }
 }

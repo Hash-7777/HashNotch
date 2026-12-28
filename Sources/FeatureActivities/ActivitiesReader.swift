@@ -5,7 +5,7 @@ import HashNotchKit
 /// Shortcut. This is the macOS-honest version of iPhone Live Activities: since
 /// no system API lets us read another app's activity, apps push to a local feed
 /// and HashNotch renders it.
-public struct LiveActivity: Identifiable, Equatable {
+public struct LiveActivity: Identifiable, Equatable, Sendable {
     public let id: String
     public let icon: String        // SF Symbol name, e.g. "bicycle"
     public let title: String
@@ -20,15 +20,6 @@ public struct LiveActivity: Identifiable, Equatable {
     /// number counting down next to "finished" only ever asked the reader to
     /// watch something that was already over.
     public let dismissAfter: TimeInterval?
-
-    /// A token naming the answer this activity is waiting for, when it is a
-    /// QUESTION rather than a report.
-    ///
-    /// Set only by a poster that intends to block on the reply — an agent
-    /// asking permission to run something. The panel then offers Allow and
-    /// Deny, and records the answer against this token where the poster can
-    /// read it back. Nil for everything else, which is almost everything: an
-    /// activity is a statement unless it says otherwise.
 
     /// An image file to show instead of the SF Symbol — a tool's own logo.
     ///
@@ -68,15 +59,24 @@ public struct LiveActivity: Identifiable, Equatable {
         self.appPath = appPath
     }
 
-    /// True when this counts down to something, rather than announcing
-    /// something that already happened. Only a countdown draws a timer.
+    /// True for something that stands until it is dealt with or its time is
+    /// up, rather than announcing something that already happened.
     public var showsCountdown: Bool { endsAt != nil && dismissAfter == nil }
 
     /// True when this announces something that is already over — a job that
     /// finished, a file that arrived — rather than asking for anything.
     public var isNotice: Bool { dismissAfter != nil }
 
-    /// The subtitle worth drawing, which for a notice is none.
+    /// True for a notice that wants somebody rather than reporting something
+    /// finished, which its raised hand says.
+    ///
+    /// Not everything that stops to ask can take its question back once it is
+    /// answered, so some post it as a notice that leaves by itself. It is still
+    /// a question: drawn green like a finished job, it would say the opposite
+    /// of what it means.
+    public var asksForYou: Bool { isNotice && icon.hasPrefix("hand.raised") }
+
+    /// The subtitle worth drawing, which for something finished is none.
     ///
     /// "HashCortX finished" is the whole message. What the poster tends to put
     /// underneath it is which model answered, or which folder it ran in, and on
@@ -84,25 +84,23 @@ public struct LiveActivity: Identifiable, Equatable {
     /// second line adds nothing to act on and costs the first line the room to
     /// be read cleanly. The name of the tool is what the eye is looking for.
     ///
-    /// A standing request keeps its subtitle, because there the text IS the
+    /// Anything that is asking keeps its subtitle, because there the text IS the
     /// reason it is asking — "Claude needs you" without the reason is a
     /// notification that has withheld the only part worth reading.
     ///
     /// Judged here rather than trusted from the feed, so it holds for every
     /// poster: the app's own Claude Code hook already sends no subtitle on a
     /// finish, but nothing could make that true of anyone else's.
-    public var displaySubtitle: String? { isNotice ? nil : subtitle }
+    public var displaySubtitle: String? { isNotice && !asksForYou ? nil : subtitle }
 
-    /// Seconds remaining until `endsAt`, if this is a countdown.
-    public func secondsLeft(now: Date) -> Int? {
-        guard showsCountdown, let endsAt else { return nil }
-        return max(0, Int(endsAt.timeIntervalSince(now)))
-    }
-
-    public var isExpired: Bool { isExpired(at: Date()) }
-
-    fileprivate func isExpired(at now: Date) -> Bool {
-        endsAt.map { $0.timeIntervalSince(now) < -2 } ?? false
+    /// Whether this is past the end its poster gave it.
+    ///
+    /// For something standing, that is when it comes down. A notice comes down
+    /// when it has been up for long enough, and its end is only there so the
+    /// entry does not lie in the file for ever, so it is given the longest a
+    /// notice can be set to stay before it counts.
+    package func isExpired(at now: Date) -> Bool {
+        endsAt.map { now.timeIntervalSince($0) > (isNotice ? 10 : 2) } ?? false
     }
 
     /// When a self-dismissing notice should disappear, given the moment it was
@@ -112,9 +110,13 @@ public struct LiveActivity: Identifiable, Equatable {
     /// It wins over the poster's suggestion: whoever wrote the feed knows what
     /// happened, but only the person looking at the notch knows how long they
     /// want it there.
+    ///
+    /// Except that a question is never cut shorter than its poster asked for.
+    /// The preference is for how long good news lingers.
     public func dismissalDate(firstSeen: Date, preferring preferred: TimeInterval? = nil) -> Date? {
-        guard dismissAfter != nil else { return nil }
-        return firstSeen.addingTimeInterval(preferred ?? dismissAfter ?? 0)
+        guard let suggested = dismissAfter else { return nil }
+        let chosen = preferred ?? suggested
+        return firstSeen.addingTimeInterval(asksForYou ? max(chosen, suggested) : chosen)
     }
 }
 
@@ -141,35 +143,15 @@ package enum ActivitiesReader {
     /// reaches the UI unmeasured.
     private static let maxIconLength = 64
 
-    static var feedURL: URL {
-        Self.feedURL(in: FileManager.default.homeDirectoryForCurrentUser)
-    }
-
     /// The folder the feed lives in now, and the one it lived in under the app's
-    /// previous name. Order is preference.
-    package static let feedFolders = [".hashnotch", ".hashdisland"]
-
-    /// Which feed to read, given a home folder.
+    /// previous name. Both are read, and the first is preferred.
     ///
-    /// The rename moved the folder, and the posters are other programs — a hook
+    /// The rename moved the folder, and the posters are other programs: a hook
     /// script copied into place months ago, another app's build, a Shortcut.
-    /// None of them update when this app does, so on the first launch after an
-    /// update every one of them is still writing to the old folder, and reading
-    /// only the new one would have made the whole feature go quiet with nothing
-    /// on screen to say why. Re-running the installer is what actually moves a
-    /// poster across; this is what keeps the notch working in the meantime.
-    ///
-    /// The new folder wins whenever it has a feed in it, so a poster that HAS
-    /// moved is never shadowed by a stale file left behind in the old one.
-    /// Nothing is written or migrated here — this only decides which file to
-    /// open, and the same bounds are applied to it either way.
-    package static func feedURL(in home: URL) -> URL {
-        let candidates = feedFolders.map {
-            home.appendingPathComponent("\($0)/activities.json")
-        }
-        return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
-            ?? candidates[0]
-    }
+    /// None of them update when this app does, so some are still writing to the
+    /// old one.
+    package static let feedFolders = [".hashnotch", ".hashdisland"]
+    package static let feedName = "activities.json"
 
     /// A notice is glanceable, so its lifetime is clamped rather than trusted:
     /// long enough to read, never long enough to sit on the notch.
@@ -189,72 +171,72 @@ package enum ActivitiesReader {
         let app: String?
     }
 
-    static func read() -> [LiveActivity] {
-        combine(
-            legacy: readFeeds(in: FileManager.default.homeDirectoryForCurrentUser),
-            folder: LocalActivityFeed.directory
-        )
+    /// Every feed there is, as it stands now, in order of preference: the
+    /// per-app snapshots, then the shared feed, then the old folder's. One that
+    /// is missing or unreadable is simply not in the answer.
+    package static func files(
+        home: URL, snapshots: URL, now: Date, appRoots: [String] = standardAppRoots
+    ) -> [FeedFile] {
+        let own = LocalActivityFeed.files(in: snapshots, suffix: ".activity.json", maxBytes: 4096)
+            .compactMap { url in
+                file(at: url, now: now, appRoots: appRoots) { LocalActivityFeed.read(url, maxBytes: 4096) }
+            }
+        let shared = feedFolders.compactMap { folder in
+            let url = home.appendingPathComponent(folder).appendingPathComponent(feedName)
+            return file(at: url, now: now, appRoots: appRoots) { try? Data(contentsOf: url) }
+        }
+        return own + shared
     }
 
-    /// Every feed folder's posts, newest folder first, one entry per id.
-    ///
-    /// `feedURL` picks ONE file, which kept a poster that never moved out of
-    /// the old folder silent for as long as anything at all wrote to the new
-    /// one — and something always does once the Claude hook is installed. An
-    /// app built against the old name still posts there, so both are read and
-    /// merged. Where both carry the same id the new folder's entry wins, so a
-    /// poster that HAS moved is still never shadowed by what it left behind.
-    package static func readFeeds(in home: URL) -> [LiveActivity] {
-        var seen = Set<String>()
-        var result: [LiveActivity] = []
-        for folder in feedFolders {
-            let url = home.appendingPathComponent("\(folder)/activities.json")
-            for item in read(from: url) where seen.insert(item.id).inserted {
-                if result.count == maxActivities { return result }
-                result.append(item)
-            }
-        }
-        return result
-    }
-
-    package static func combine(legacy: [LiveActivity], folder: URL, now: Date = Date()) -> [LiveActivity] {
-        var seen = Set<String>()
-        let files = LocalActivityFeed.files(in: folder, suffix: ".activity.json", maxBytes: 4096)
-        var result: [LiveActivity] = []
-        func add(_ activities: [LiveActivity]) {
-            for item in activities where seen.insert(item.id).inserted {
-                if result.count == maxActivities { return }
-                result.append(item)
-            }
-        }
-        for file in files {
-            if let data = LocalActivityFeed.read(file, maxBytes: 4096) {
-                add(decode(data, appRoots: standardAppRoots, now: now))
-            }
-            if result.count == maxActivities { return result }
-        }
-        add(legacy)
-        return result
-    }
-
+    /// One feed's activities, as they stand now.
     package static func read(
         from url: URL,
         appRoots: [String] = standardAppRoots
     ) -> [LiveActivity] {
-        guard let data = try? Data(contentsOf: url),
-              data.count <= maxFeedBytes else { return [] }
-        return decode(data, appRoots: appRoots, now: Date())
+        file(at: url, now: Date(), appRoots: appRoots) { try? Data(contentsOf: url) }?.items ?? []
+    }
+
+    private static func file(
+        at url: URL, now: Date, appRoots: [String], contents: () -> Data?
+    ) -> FeedFile? {
+        // Looked at before it is read. Replaced in between, it carries the
+        // older stamp, and the change that is on its way settles it.
+        var info = stat()
+        guard stat(url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG,
+              info.st_size <= maxFeedBytes,
+              let data = contents(), data.count <= maxFeedBytes
+        else { return nil }
+        func date(_ time: timespec) -> Date {
+            Date(timeIntervalSince1970: TimeInterval(time.tv_sec) + TimeInterval(time.tv_nsec) / 1_000_000_000)
+        }
+        let modified = info.st_mtimespec
+        return FeedFile(
+            path: url.path,
+            stamp: FeedFile.Stamp(
+                number: UInt64(info.st_ino), seconds: modified.tv_sec, nanoseconds: modified.tv_nsec),
+            // A file prepared earlier and then moved into place says when it
+            // was prepared; when it was moved is the other date.
+            written: max(date(modified), date(info.st_ctimespec)),
+            items: decode(data, appRoots: appRoots, now: now))
     }
 
     private static func decode(_ data: Data, appRoots: [String], now: Date) -> [LiveActivity] {
         guard let items = try? JSONDecoder().decode([ActivityDTO].self, from: data) else { return [] }
-        var seen = Set<String>()
+        // Where an id appears twice the first entry is the one that counts.
+        var first: [String: Int] = [:]
+        for (index, dto) in items.enumerated() {
+            let id = String(dto.id.prefix(maxTextLength))
+            if first[id] == nil, !id.isEmpty, !dto.title.isEmpty { first[id] = index }
+        }
+        // Read from the end, because the newest is last. A feed that has
+        // filled up with things nobody cleared away must lose those, and not
+        // the one that has just been posted.
         var result: [LiveActivity] = []
-        for dto in items {
+        for (index, dto) in items.enumerated().reversed() {
             guard result.count < maxActivities else { break }
             let id = String(dto.id.prefix(maxTextLength))
             let title = String(dto.title.prefix(maxTextLength))
-            guard !id.isEmpty, !title.isEmpty, seen.insert(id).inserted else { continue }
+            guard first[id] == index else { continue }
 
             // A missing OR empty icon falls back to the generic badge, so an
             // activity always has something to draw.
@@ -277,7 +259,7 @@ package enum ActivitiesReader {
             )
             if !activity.isExpired(at: now) { result.append(activity) }
         }
-        return result
+        return result.reversed()
     }
 
     private static let isoFormatter = ISO8601DateFormatter()

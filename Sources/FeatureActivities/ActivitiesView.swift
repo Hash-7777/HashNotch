@@ -97,9 +97,8 @@ struct ActivityMark: View {
 
 /// Trailing compact-live: the top activity's title, to the right of the notch.
 ///
-/// A countdown shows its time left. A notice — something that already happened
-/// — shows its subtitle instead, because a number ticking down beside the word
-/// "finished" only ever asked you to watch something that was already over.
+/// Something standing says how long it has been waiting, once that is a minute
+/// or more. A notice says only its title, unless it is asking for you.
 struct ActivitiesTitleView: View {
     @ObservedObject var monitor: ActivitiesMonitor
     let theme: Theme

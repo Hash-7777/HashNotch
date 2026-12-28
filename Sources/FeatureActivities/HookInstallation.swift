@@ -123,12 +123,6 @@ public enum HookInstallation {
         return state(installed: installed, available: available)
     }
 
-    /// What somebody has to run to fix it.
-    ///
-    /// The path inside the bundle, because that is the copy that matches the
-    /// app they are running, and because somebody who installed the `.app` has
-    /// no source tree to run it from. Quoted, since the folder it lives in has
-    /// been called things with spaces in before.
     /// Set the hook up, from the app, with no terminal involved.
     ///
     /// It runs the very script the panel used to ask people to copy and paste,
@@ -210,6 +204,12 @@ public enum HookInstallation {
             .appendingPathComponent("Contents/Resources/scripts/install-claude-hooks.sh")
     }
 
+    /// What the button in the panel runs, for anybody who would rather see it.
+    ///
+    /// The path inside the bundle, because that is the copy that matches the
+    /// app they are running, and because somebody who installed the `.app` has
+    /// no source tree to run it from. Quoted, since the folder it lives in has
+    /// been called things with spaces in before.
     public static var updateCommand: String {
         let path = Bundle.main.bundleURL.pathExtension == "app"
             ? Bundle.main.bundleURL.appendingPathComponent(
