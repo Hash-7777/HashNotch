@@ -891,6 +891,7 @@ MainActor.assumeIsolated {
     check("a reading from minutes ago is not", NetworkMonitor.isStaleBaseline(dt: 600, interval: 1.0))
 
     speedReadingChecks()
+    appReadingChecks()
 
     // Data used. The figure is built from the kernel's per-interface counters,
     // which count from whenever each interface came up, so every rule below is
@@ -1565,6 +1566,7 @@ MainActor.assumeIsolated {
               == ProcessBytes(received: 89_869, sent: 13_754_712, seenAt: usageNow))
     check("a line with missing fields is skipped", parsedProcesses["rubbish"] == nil)
     check("so is one whose counters are not numbers", parsedProcesses["broken.12"] == nil)
+    check("no names are looked up to count bytes", AppTrafficReader.arguments.contains("-n"))
 
     // The record survives a relaunch, and clearing it is what switching the
     // breakdown off does.

@@ -15,6 +15,10 @@ All notable changes to HashNotch are recorded here.
 - **The speed no longer opens on an old number.** Opening the panel showed the
   speed from the last time it was open until a second reading arrived. It now
   shows a dash for half a second, then the speed.
+- **The notch no longer freezes for five seconds every other minute.** On
+  macOS 27, asking which programs used the network waits on name lookups, and
+  the app waited with it, so the panel stopped answering and the speed stood
+  still. The lookups are switched off and the wait is off the main thread.
 
 ## 1.7.5 — round badges, calmer music, more of your apps
 

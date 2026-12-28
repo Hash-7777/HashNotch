@@ -70,7 +70,6 @@ public final class NetworkMonitor: ObservableObject {
     private var ledger = NetworkUsageLedger()
     private var period: NetworkUsagePeriod = SettingsStore.defaultNetworkUsagePeriod
     private var defaults: UserDefaults = .standard
-    private var lastPersist: Date = .distantPast
 
     /// How many programs the panel is offered.
     ///
@@ -84,16 +83,21 @@ public final class NetworkMonitor: ObservableObject {
 
     private var appLedger = AppUsageLedger()
     private var showsApps = SettingsStore.defaultNetworkShowsApps
-    /// The last time the per-process counters were asked for.
-    ///
-    /// The totals are folded every second while the panel is open, because the
-    /// figure somebody is looking at should climb while they look at it. That
-    /// reading is one call into the kernel. This one is a subprocess, so it
-    /// stays on the minute whatever the panel is doing — a breakdown that
-    /// changes place every second would be unreadable even if it were free.
-    private var lastAppRead: Date = .distantPast
+    /// Where the per-process counters are waited for. They come from another
+    /// program, so the wait is never taken on the main thread.
+    private let appQueue = DispatchQueue(label: "com.hashnotch.network.apps", qos: .utility)
+    /// Which record an answer was asked for. Moved on whenever that record is
+    /// put down or thrown away, so an answer already on its way when the switch
+    /// goes off, or the screen does, is dropped instead of folded into the next.
+    private var appGeneration = 0
+    private let readApps: @Sendable () -> [String: ProcessBytes]?
 
-    public init() {}
+    public convenience init() { self.init(readApps: { AppTrafficReader.read() }) }
+
+    /// The per-program reading is handed in so the checks can answer it slowly.
+    package init(readApps: @escaping @Sendable () -> [String: ProcessBytes]?) {
+        self.readApps = readApps
+    }
 
     public func start(
         visibility: PanelVisibility,
@@ -109,24 +113,11 @@ public final class NetworkMonitor: ObservableObject {
         ledger = NetworkUsageStore.load(from: defaults) ?? NetworkUsageLedger()
         appLedger = NetworkAppUsageStore.load(from: defaults) ?? AppUsageLedger()
 
-        let reading = NetworkInterfaces.read()
-        let counters = NetworkInterfaces.totalBytes(reading)
+        let counters = NetworkInterfaces.totalBytes(NetworkInterfaces.read())
         lastRx = counters.received
         lastTx = counters.sent
         lastTime = Date().timeIntervalSinceReferenceDate
         effectiveInterval = Self.interval * scale
-
-        // The first fold of a launch carries no bytes of its own — every
-        // interface is met where its counters currently stand — but it does
-        // catch a counter that restarted while the app was not running, which
-        // is what a restart of the Mac looks like from here.
-        fold(reading: reading, now: Date())
-
-        // The breakdown's own first reading, for the same reason: it carries no
-        // bytes, and it is what every later one is measured against. Taken at
-        // launch rather than waiting a minute so the first minute of a session
-        // is counted like every other one.
-        foldApps(now: Date())
 
         // Throughput is only ever drawn in the panel, so it is measured only
         // while the panel is open.
@@ -136,6 +127,13 @@ public final class NetworkMonitor: ObservableObject {
         sampler?.start()
 
         // The total, unlike the speed, keeps counting with the panel shut.
+        //
+        // Its first tick is now. That first fold of a launch carries no bytes of
+        // its own — every interface and every program is met where its counters
+        // currently stand — but it is what the rest of the first minute is
+        // measured against, and it catches a counter that restarted while the
+        // app was not running, which is what a restart of the Mac looks like
+        // from here.
         usageSampler = PollingSampler(interval: Self.usageInterval * scale) { [weak self] in
             self?.sampleUsage()
         }
@@ -150,10 +148,13 @@ public final class NetworkMonitor: ObservableObject {
         downHistory = []
         usageSampler?.stop()
         usageSampler = nil
-        // Stopping is a sleep, a display change, or the indicator being
-        // switched off — all moments after which this may not run again, so
-        // what has been counted is written down rather than left in memory.
-        sampleUsage(persist: true)
+        // Stopping is a sleep, a lock, quitting, or the indicator being switched
+        // off — all moments after which this may not run again, so what has been
+        // counted is written down rather than left in memory. The programs are
+        // not asked again on the way out: the answer would arrive after the end,
+        // and what they moved since the last one is still in their counters.
+        appGeneration &+= 1
+        countAndRecord()
     }
 
     /// Follows the settings while running, so choosing a different span shows
@@ -174,9 +175,10 @@ public final class NetworkMonitor: ObservableObject {
     public func setShowsApps(_ shows: Bool) {
         guard shows != showsApps else { return }
         showsApps = shows
+        appGeneration &+= 1
         if shows {
             appLedger = AppUsageLedger()
-            foldApps(now: Date())
+            foldApps()
         } else {
             appLedger = AppUsageLedger()
             NetworkAppUsageStore.clear(from: defaults)
@@ -193,16 +195,26 @@ public final class NetworkMonitor: ObservableObject {
         appLedger = NetworkAppUsageMath.afterReset(appLedger, now: Date())
         NetworkUsageStore.save(ledger, to: defaults)
         NetworkAppUsageStore.save(appLedger, to: defaults)
-        lastPersist = Date()
         publishUsage(now: Date())
     }
 
+    private func sampleUsage() {
+        countAndRecord()
+        foldApps()
+    }
+
     /// Reads the counters, folds them in, and writes the record down.
-    private func sampleUsage(persist: Bool = true) {
+    ///
+    /// Written here and not where the panel folds them every second: that would
+    /// be a preference write a second for as long as the panel is up, to record
+    /// a number that has moved by a few kilobytes. This runs once a minute and
+    /// writes every time, without asking whether a minute has passed — timers
+    /// here are allowed to drift, and asking found every other one of them a
+    /// moment too early.
+    private func countAndRecord() {
         let now = Date()
         fold(reading: NetworkInterfaces.read(now: now), now: now)
-        foldApps(now: now)
-        if persist { persistIfDue(now: now) }
+        NetworkUsageStore.save(ledger, to: defaults)
     }
 
     private func fold(reading: [String: InterfaceBytes], now: Date) {
@@ -212,24 +224,36 @@ public final class NetworkMonitor: ObservableObject {
         Self.usageTrace(before: before, after: usage, reading: reading, now: now)
     }
 
-    /// Asks which programs the traffic went through, at most once a minute.
+    /// Asks which programs the traffic went through.
+    ///
+    /// Once a minute, whatever the panel is doing: the totals are one call into
+    /// the kernel and climb every second while somebody is looking, but this is
+    /// a subprocess, and a breakdown that changed places every second would be
+    /// unreadable even if it were free.
     ///
     /// Nothing is asked at all while the breakdown is switched off — the
     /// subprocess is not started, so "off" is a thing the app does not do
     /// rather than a thing it does not show.
-    private func foldApps(now: Date) {
+    private func foldApps() {
         guard showsApps else { return }
-        guard now.timeIntervalSince(lastAppRead) >= Self.usageInterval
-            || lastAppRead == .distantPast else { return }
-        lastAppRead = now
-        guard let reading = AppTrafficReader.read() else { return }
-        // Asked here rather than inside the fold, so the arithmetic stays a
-        // plain function of what it is handed. One `sysctl` per process in the
-        // sample, and only processes this user owns are ever in it.
-        appLedger = NetworkAppUsageMath.folded(
-            appLedger, reading: reading, now: now,
-            startTimes: ProcessStart.startTimes(for: reading.keys))
-        publishUsage(now: now)
+        let token = appGeneration
+        appQueue.async { [weak self, readApps] in
+            guard let reading = readApps() else { return }
+            // Asked here rather than inside the fold, so the arithmetic stays a
+            // plain function of what it is handed. One `sysctl` per process in
+            // the sample, and only processes this user owns are ever in it.
+            let starts = ProcessStart.startTimes(for: reading.keys)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.appGeneration == token else { return }
+                    let now = Date()
+                    self.appLedger = NetworkAppUsageMath.folded(
+                        self.appLedger, reading: reading, now: now, startTimes: starts)
+                    NetworkAppUsageStore.save(self.appLedger, to: self.defaults)
+                    self.publishUsage(now: now)
+                }
+            }
+        }
     }
 
     /// Development aid, off unless `HASHNOTCH_DEBUG=usage` asks for it. Every
@@ -269,19 +293,6 @@ public final class NetworkMonitor: ObservableObject {
         if shares != topApps { topApps = shares }
     }
 
-    /// Writes at most once a minute however often the counters are read.
-    ///
-    /// With the panel open the ledger is folded every second, because the
-    /// figure people are looking at should climb while they look at it. Saving
-    /// on every one of those would be a preference write a second for as long
-    /// as the panel is up, to record a number that has moved by a few kilobytes.
-    private func persistIfDue(now: Date) {
-        guard now.timeIntervalSince(lastPersist) >= Self.usageInterval else { return }
-        NetworkUsageStore.save(ledger, to: defaults)
-        if showsApps { NetworkAppUsageStore.save(appLedger, to: defaults) }
-        lastPersist = now
-    }
-
     /// Whether the previous reading is too old to diff against.
     ///
     /// Throughput is a difference over time, so it is only meaningful between
@@ -311,7 +322,6 @@ public final class NetworkMonitor: ObservableObject {
         // running total, which climbs while the panel is open rather than
         // waiting for the minute timer.
         fold(reading: reading, now: sampledAt)
-        persistIfDue(now: sampledAt)
 
         guard !Self.isStaleBaseline(dt: dt, interval: effectiveInterval) else {
             lastRx = counters.received

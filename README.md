@@ -25,7 +25,7 @@ one glance at the notch away. No account, no telemetry, no servers.
 <img alt="macOS 12 and later on Apple Silicon" src="https://img.shields.io/badge/macOS%2012%2B%20Apple%20Silicon-2d333b?style=flat-square&logo=apple&logoColor=c9d1d9">
 <img alt="Native Swift" src="https://img.shields.io/badge/Native%20Swift-2d333b?style=flat-square&logo=swift&logoColor=c9d1d9">
 <img alt="Version 1.7.5" src="https://img.shields.io/badge/v1.7.5-2d333b?style=flat-square">
-<img alt="1293 automated checks passing" src="https://img.shields.io/badge/checks-1293%20passing-2d333b?style=flat-square">
+<img alt="1299 automated checks passing" src="https://img.shields.io/badge/checks-1299%20passing-2d333b?style=flat-square">
 <a href="https://github.com/Hash-7777/HashNotch/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/Hash-7777/HashNotch/total?style=flat-square&label=downloads&color=2d333b&labelColor=2d333b&logo=github&logoColor=c9d1d9"></a>
 
 </div>
@@ -37,7 +37,7 @@ one glance at the notch away. No account, no telemetry, no servers.
 <tr><td width="28%" valign="top"><b>Asks before it reads</b></td><td valign="top">On a new install nothing runs until you accept a window that names what every indicator reads. Refuse, and it quits and takes its settings with it.</td></tr>
 <tr><td width="28%" valign="top"><b>Every player, no list</b></td><td valign="top">macOS itself is asked what is playing, so any app that plays shows up, including one released next year.</td></tr>
 <tr><td width="28%" valign="top"><b>Off means off</b></td><td valign="top">An indicator switched off stops reading, not just showing. With the Mac locked, the island and every indicator stop.</td></tr>
-<tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">GPL v3. Native Swift, seventeen indicators each in its own module, 1293 automated checks on every change, every commit signed.</td></tr>
+<tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">GPL v3. Native Swift, seventeen indicators each in its own module, 1299 automated checks on every change, every commit signed.</td></tr>
 </table>
 
 > **Version 1.7.5, calmer and clearer.** Paused music steps aside after 20 seconds, a chat sound in a web page no longer sticks as a song, the microphone and camera show as round badges in the colours macOS uses, and more of your local AI apps reach the notch. [What is new](https://github.com/Hash-7777/HashNotch/releases/tag/v1.7.5).
@@ -102,7 +102,7 @@ Switch any of them off, drag to reorder, restyle each one. The panel is yours �
 
 **One glance, then gone.** Something that just happened outranks something merely still true. A finished job takes the strip for a few seconds and hands it back to the music.
 
-**Verified, not asserted.** 1293 automated checks run before every push — the parsers, the geometry, the privacy rules, and the arithmetic behind every readout. Every commit is signed.
+**Verified, not asserted.** 1299 automated checks run before every push — the parsers, the geometry, the privacy rules, and the arithmetic behind every readout. Every commit is signed.
 
 ```
 $ swift run HashNotchChecks

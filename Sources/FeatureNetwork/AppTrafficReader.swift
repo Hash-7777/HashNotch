@@ -7,10 +7,10 @@ import Foundation
 /// and without root it reports only processes running as you — which is the
 /// only set this app has any business showing.
 ///
-/// Run out of process, like the AirPods and Now Playing readers, so it can
-/// never wedge the app, and killed if it ever hangs. One sample costs about
-/// thirty milliseconds and is taken once a minute alongside the reading the
-/// totals already take.
+/// Run out of process, like the AirPods and Now Playing readers, and killed if
+/// it ever hangs. One sample costs about thirty milliseconds and is taken once a
+/// minute. The caller waits for it on a queue of its own, never on the main
+/// thread: how long another program takes to answer is not this app's to decide.
 ///
 /// What comes back is a counter per process, since that process started —
 /// exactly the shape the interface counters have, and turned into a daily
@@ -20,24 +20,31 @@ package enum AppTrafficReader {
     /// One sample is ~30ms measured; kill the read if it ever hangs.
     private static let timeout: TimeInterval = 5
 
+    /// What is asked for.
+    ///
+    /// - `-P` totals per process rather than per connection: no address, no
+    ///   port and no remote host is asked for or returned.
+    /// - `-L 1` one sample, in the machine-readable logging form, then exit.
+    /// - `-n` look no names up. Without it the tool waits on name lookups before
+    ///   it answers, which on macOS 27 takes five seconds for rows that carry no
+    ///   address at all.
+    /// - `-J` only these two columns.
+    /// - `-t` physical links only. The same exclusion the totals make, and for
+    ///   the same reason: traffic through a VPN or a bridge also travels the real
+    ///   link underneath, and counting both reports it twice.
+    package static let arguments = [
+        "-P", "-L", "1", "-n", "-x", "-J", "bytes_in,bytes_out", "-t", "wifi", "-t", "wired",
+    ]
+
     /// Reads one sample. Returns nil when the tool is unavailable or says
     /// nothing usable, which the caller treats as "no breakdown this minute"
-    /// rather than as zero.
+    /// rather than as zero. Blocks until the tool answers.
     package static func read() -> [String: ProcessBytes]? {
         guard FileManager.default.isExecutableFile(atPath: nettop) else { return nil }
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: nettop)
-        // -P   totals per process rather than per connection: no address, no
-        //      port and no remote host is asked for or returned.
-        // -L 1 one sample, in the machine-readable logging form, then exit.
-        // -J   only these two columns.
-        // -t   physical links only. The same exclusion the totals make, and for
-        //      the same reason: traffic through a VPN or a bridge also travels
-        //      the real link underneath, and counting both reports it twice.
-        process.arguments = [
-            "-P", "-L", "1", "-x", "-J", "bytes_in,bytes_out", "-t", "wifi", "-t", "wired",
-        ]
+        process.arguments = arguments
         process.qualityOfService = .utility
         let pipe = Pipe()
         process.standardOutput = pipe
