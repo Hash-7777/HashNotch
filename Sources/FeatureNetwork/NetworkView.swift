@@ -96,61 +96,27 @@ package struct NetworkDetailView: View {
         )
     }
 
-    /// Which programs the traffic went through: a list that opens and shuts,
-    /// under the total it explains.
+    /// Which programs the traffic went through, under the total it explains.
     ///
-    /// It was a flat run of ordinary panel rows, which was the problem. Drawn
-    /// like the "Used today" row above them, they read as three more readings
-    /// of equal standing rather than as a breakdown OF that one — and there is
-    /// no arrangement of the same row that fixes that, because the sameness is
-    /// the message. A breakdown has to look subordinate to the thing it breaks
-    /// down.
-    ///
-    /// The total above has since become a block of its own, with a split bar of
-    /// the same two colours as these — heavier than these, because it is what
-    /// they are a breakdown of.
-    ///
-    /// So it is a disclosure now: one quiet heading that names the biggest
-    /// while shut, and a list of its own kind of row while open. Shut, it costs
-    /// a line and still answers "who used the most". Open, it can afford to say
-    /// more than two, because somebody who opened it is asking rather than
-    /// glancing.
+    /// A disclosure: one quiet heading that names the biggest while shut, and
+    /// the bar with its lines while open. Shut, it costs a line and still
+    /// answers "who used the most". Open, it can afford to say more, because
+    /// somebody who opened it is asking rather than glancing.
     @ViewBuilder
     private var byApp: some View {
-        if !monitor.topApps.isEmpty {
+        if !monitor.breakdown.isEmpty {
             appsHeading
             if settings.networkAppsExpanded {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(visibleApps, id: \.name) { app in
-                        NetworkAppRow(
-                            app: app,
-                            biggest: monitor.topApps.first?.total ?? 0,
-                            theme: theme)
-                    }
-                }
-                // A fade, and nothing else.
-                //
-                // This was a fade combined with a slide from the top edge, on
-                // the reasoning that the rows should appear to come out from
-                // under the heading. A move transition offsets the block by its
-                // own height while the stack around it is simultaneously
-                // changing height for the same reason — two motions describing
-                // one event, in a container that is itself being resized. What
-                // it looks like is rows arriving from the wrong place and
-                // overshooting.
-                //
-                // The height change IS the motion. The fade only stops the rows
-                // being drawn at full strength before there is room for them.
-                .transition(.opacity)
+                NetworkAppsView(breakdown: monitor.breakdown, theme: theme)
+                    // A fade, and nothing else. The height change IS the
+                    // motion; sliding the block in as well describes one event
+                    // twice, and looks like rows arriving from the wrong place
+                    // and overshooting. The fade only stops them being drawn at
+                    // full strength before there is room for them.
+                    .transition(.opacity)
             }
         }
     }
-
-    /// How many the list shows once it is open.
-    ///
-    /// Everything the monitor offers. The cap lives there rather than here, so
-    /// there is one answer to "how many are kept" instead of two that can drift.
-    private var visibleApps: [AppUsageShare] { monitor.topApps }
 
     /// The heading, which is also the control.
     ///
@@ -175,36 +141,18 @@ package struct NetworkDetailView: View {
                 // Shut, the heading still answers the question the list exists
                 // for. A disclosure that says only "By app" makes somebody open
                 // it to find out whether it was worth opening.
-                if !settings.networkAppsExpanded, let first = monitor.topApps.first {
+                if !settings.networkAppsExpanded, let first = monitor.breakdown.apps.first {
+                    AppIconView(app: first, color: theme.subtitleColor)
+                        .frame(height: 10)
                     Text(first.name)
                         .foregroundStyle(theme.textColor)
                         .lineLimit(1)
-                        .truncationMode(.middle)
-                    if monitor.topApps.count > 1 {
-                        Text("+\(monitor.topApps.count - 1)")
+                        .truncationMode(.tail)
+                    if monitor.breakdown.apps.count > 1 {
+                        Text("+\(monitor.breakdown.apps.count - 1)")
                             .foregroundStyle(theme.subtitleColor)
                             .monospacedDigit()
                     }
-                }
-                // Said every time, because it is true every time.
-                //
-                // The total above is built from the kernel's own interface
-                // counters, which keep running whether or not this app does —
-                // so quitting and reopening loses nothing and the day's figure
-                // is the day's figure. These are not. macOS keeps no
-                // per-program history at all: the counters live INSIDE each
-                // running process and go when it goes, so the only per-program
-                // traffic anybody can attribute is traffic that went past while
-                // something was watching.
-                //
-                // That makes this list structurally smaller than the total it
-                // sits under, and the difference is a limit to be stated rather
-                // than a bug to be fixed. Two words carry it, and the sentence
-                // behind them is one hover away.
-                if settings.networkAppsExpanded {
-                    Text("while running")
-                        .font(.system(size: 8))
-                        .foregroundStyle(theme.subtitleColor)
                 }
                 Image(systemName: "chevron.down")
                     .font(.system(size: 8, weight: .bold))
@@ -217,15 +165,14 @@ package struct NetworkDetailView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(settings.networkAppsExpanded ? Self.whileRunningNote : Self.showNote)
+        // macOS keeps no history of which program used what: the counters live
+        // inside each running program and go when it does. So a program can only
+        // be counted while something is watching, and what went past before that
+        // is in the total and in "Everything else".
+        .help(settings.networkAppsExpanded
+            ? "Apps are counted while HashNotch is open"
+            : "Show which apps used the most")
     }
-
-    /// Why this list is smaller than the total above it, put where the
-    /// question gets asked — which is while looking at the list.
-    private static let whileRunningNote = "Counted only while HashNotch is running. Your Mac keeps no history of which program used what — those counters live inside each running program and go when it does — so traffic that went past while this app was closed is in the total above but cannot be put against any program. The total does not have this limit: it is read from your Mac's own network counters, which keep running whether this app does or not."
-
-    private static let showNote = "Show which programs used the most"
-
 
     /// What has to be admitted about the figures, or nothing when they are
     /// whole.

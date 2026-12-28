@@ -19,12 +19,13 @@ public final class NetworkMonitor: ObservableObject {
     /// How much has gone through the network over the span the settings ask
     /// for. Counted from the same readings the speed is measured from.
     @Published package private(set) var usage = NetworkUsageTotals()
-    /// The programs that used the most over that same span, biggest first.
+    /// The programs that used the most over that same span, biggest first, and
+    /// what they are measured against.
     ///
     /// Empty when the breakdown is switched off, and empty until a second
     /// reading has been taken — a counter on its own says nothing, and the
     /// first one is only a starting point to measure from.
-    @Published package private(set) var topApps: [AppUsageShare] = []
+    @Published package private(set) var breakdown = AppBreakdown()
 
     /// Half a minute of samples. Held here rather than in the view so the shape
     /// survives a redraw.
@@ -66,7 +67,15 @@ public final class NetworkMonitor: ObservableObject {
     /// than quit, and the least that is worth waking a sleeping Mac for.
     private static let usageInterval: TimeInterval = 60
 
+    /// How often the programs are asked about while somebody is looking.
+    ///
+    /// The list is read by its proportions, and a minute-old answer beside a
+    /// total that has moved on is the wrong proportions. Ten seconds keeps it
+    /// close, and it is read afresh as the panel opens.
+    private static let appInterval: TimeInterval = 10
+
     private var usageSampler: PollingSampler?
+    private var appSampler: VisibleSampler?
     private var ledger = NetworkUsageLedger()
     private var period: NetworkUsagePeriod = SettingsStore.defaultNetworkUsagePeriod
     private var defaults: UserDefaults = .standard
@@ -91,12 +100,22 @@ public final class NetworkMonitor: ObservableObject {
     /// goes off, or the screen does, is dropped instead of folded into the next.
     private var appGeneration = 0
     private let readApps: @Sendable () -> [String: ProcessBytes]?
+    private let owners: @Sendable ([String]) -> [String: ProgramOwner]
 
-    public convenience init() { self.init(readApps: { AppTrafficReader.read() }) }
+    public convenience init() {
+        self.init(
+            readApps: { AppTrafficReader.read() },
+            owners: { ProgramOwner.owners(for: $0) })
+    }
 
-    /// The per-program reading is handed in so the checks can answer it slowly.
-    package init(readApps: @escaping @Sendable () -> [String: ProcessBytes]?) {
+    /// The per-program reading and the names are handed in so the checks can
+    /// answer slowly, and about programs that are not running.
+    package init(
+        readApps: @escaping @Sendable () -> [String: ProcessBytes]?,
+        owners: @escaping @Sendable ([String]) -> [String: ProgramOwner]
+    ) {
         self.readApps = readApps
+        self.owners = owners
     }
 
     public func start(
@@ -138,6 +157,14 @@ public final class NetworkMonitor: ObservableObject {
             self?.sampleUsage()
         }
         usageSampler?.start()
+        publishApps(now: Date())
+
+        appSampler = VisibleSampler(
+            interval: Self.appInterval * scale, visibility: visibility
+        ) { [weak self] in
+            self?.foldApps()
+        }
+        appSampler?.start()
     }
 
     public func stop() {
@@ -148,6 +175,8 @@ public final class NetworkMonitor: ObservableObject {
         downHistory = []
         usageSampler?.stop()
         usageSampler = nil
+        appSampler?.stop()
+        appSampler = nil
         // Stopping is a sleep, a lock, quitting, or the indicator being switched
         // off — all moments after which this may not run again, so what has been
         // counted is written down rather than left in memory. The programs are
@@ -162,7 +191,9 @@ public final class NetworkMonitor: ObservableObject {
     public func setPeriod(_ period: NetworkUsagePeriod) {
         guard period != self.period else { return }
         self.period = period
-        publishUsage(now: Date())
+        let now = Date()
+        publishUsage(now: now)
+        publishApps(now: now)
     }
 
     /// Follows the breakdown's own switch while running.
@@ -182,7 +213,7 @@ public final class NetworkMonitor: ObservableObject {
         } else {
             appLedger = AppUsageLedger()
             NetworkAppUsageStore.clear(from: defaults)
-            topApps = []
+            breakdown = AppBreakdown()
         }
     }
 
@@ -195,7 +226,9 @@ public final class NetworkMonitor: ObservableObject {
         appLedger = NetworkAppUsageMath.afterReset(appLedger, now: Date())
         NetworkUsageStore.save(ledger, to: defaults)
         NetworkAppUsageStore.save(appLedger, to: defaults)
-        publishUsage(now: Date())
+        let now = Date()
+        publishUsage(now: now)
+        publishApps(now: now)
     }
 
     private func sampleUsage() {
@@ -226,10 +259,10 @@ public final class NetworkMonitor: ObservableObject {
 
     /// Asks which programs the traffic went through.
     ///
-    /// Once a minute, whatever the panel is doing: the totals are one call into
-    /// the kernel and climb every second while somebody is looking, but this is
-    /// a subprocess, and a breakdown that changed places every second would be
-    /// unreadable even if it were free.
+    /// Once a minute with the panel shut and every ten seconds with it open,
+    /// never every second like the totals: this is a subprocess, and a
+    /// breakdown that changed places every second would be unreadable even if
+    /// it were free.
     ///
     /// Nothing is asked at all while the breakdown is switched off — the
     /// subprocess is not started, so "off" is a thing the app does not do
@@ -237,20 +270,24 @@ public final class NetworkMonitor: ObservableObject {
     private func foldApps() {
         guard showsApps else { return }
         let token = appGeneration
-        appQueue.async { [weak self, readApps] in
+        appQueue.async { [weak self, readApps, owners] in
             guard let reading = readApps() else { return }
             // Asked here rather than inside the fold, so the arithmetic stays a
-            // plain function of what it is handed. One `sysctl` per process in
-            // the sample, and only processes this user owns are ever in it.
+            // plain function of what it is handed.
             let starts = ProcessStart.startTimes(for: reading.keys)
+            let names = owners(Array(reading.keys))
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     guard let self, self.appGeneration == token else { return }
                     let now = Date()
                     self.appLedger = NetworkAppUsageMath.folded(
-                        self.appLedger, reading: reading, now: now, startTimes: starts)
+                        self.appLedger, reading: reading, now: now, startTimes: starts,
+                        owners: names)
                     NetworkAppUsageStore.save(self.appLedger, to: self.defaults)
-                    self.publishUsage(now: now)
+                    // The total is brought up to the same moment first, since
+                    // the programs are about to be drawn as shares of it.
+                    self.fold(reading: NetworkInterfaces.read(now: now), now: now)
+                    self.publishApps(now: now)
                 }
             }
         }
@@ -281,7 +318,15 @@ public final class NetworkMonitor: ObservableObject {
     private func publishUsage(now: Date) {
         let totals = NetworkUsageMath.totals(ledger, period: period, now: now)
         if totals != usage { usage = totals }
+    }
 
+    /// The programs, and the total they are shares of.
+    ///
+    /// Published only when the programs have been asked, not every time the
+    /// total moves. Between two answers the total climbs and the programs do
+    /// not, so redrawing the shares then would hand a running download to
+    /// "Everything else" and take it back ten seconds later.
+    private func publishApps(now: Date) {
         // The breakdown is summed over the SAME span start the totals use, so
         // the two figures shown together are always answering one question.
         let shares = showsApps
@@ -290,7 +335,10 @@ public final class NetworkMonitor: ObservableObject {
                 from: NetworkUsageMath.spanStart(period, ledger: ledger, now: now),
                 limit: Self.topAppCount)
             : []
-        if shares != topApps { topApps = shares }
+        let next = shares.isEmpty
+            ? AppBreakdown()
+            : AppBreakdown(apps: shares, whole: usage.received &+ usage.sent)
+        if next != breakdown { breakdown = next }
     }
 
     /// Whether the previous reading is too old to diff against.

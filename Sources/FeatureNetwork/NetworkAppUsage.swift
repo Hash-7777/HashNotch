@@ -100,13 +100,20 @@ package struct AppUsageLedger: Codable, Equatable, Sendable {
     /// direction that under-counts.
     package var lastSampleAt: Date?
 
+    /// Whose icon stands beside each name, as the app's own identifier, for the
+    /// names in the days above and no others. Optional because a record written
+    /// before this existed has none, and must still load.
+    package var iconIDs: [String: String]?
+
     package init(
         days: [AppDayUsage] = [],
         lastSeen: [String: ProcessBytes] = [:],
         started: Bool = false,
         reset: AppUsageReset? = nil,
-        lastSampleAt: Date? = nil
+        lastSampleAt: Date? = nil,
+        iconIDs: [String: String]? = nil
     ) {
+        self.iconIDs = iconIDs
         self.days = days
         self.lastSeen = lastSeen
         self.lastSampleAt = lastSampleAt
@@ -120,14 +127,41 @@ package struct AppUsageShare: Equatable, Sendable {
     package var name: String
     package var received: UInt64
     package var sent: UInt64
+    /// The app whose icon stands beside it, when there is one.
+    package var iconID: String?
 
-    package init(name: String, received: UInt64, sent: UInt64) {
+    package init(name: String, received: UInt64, sent: UInt64, iconID: String? = nil) {
         self.name = name
         self.received = received
         self.sent = sent
+        self.iconID = iconID
     }
 
     package var total: UInt64 { received &+ sent }
+}
+
+/// The biggest programs, set against everything that went through.
+package struct AppBreakdown: Equatable, Sendable {
+    package var apps: [AppUsageShare]
+    /// What the bar as a whole stands for: the total over the same span, as it
+    /// stood when the programs were last asked.
+    package var whole: UInt64
+
+    package init(apps: [AppUsageShare] = [], whole: UInt64 = 0) {
+        self.apps = apps
+        // Two counters read a moment apart can disagree by a few bytes, and the
+        // parts must never come to more than the whole they are parts of.
+        self.whole = max(whole, apps.reduce(0) { $0 &+ $1.total })
+    }
+
+    package var isEmpty: Bool { apps.isEmpty }
+
+    /// What none of the programs named accounts for: every other program, and
+    /// whatever went through while this app was not running to see it.
+    package var rest: UInt64 { whole - apps.reduce(0) { $0 &+ $1.total } }
+
+    /// Every length in the bar, the rest last.
+    package var parts: [UInt64] { apps.map(\.total) + (rest > 0 ? [rest] : []) }
 }
 
 /// How a reading of the per-process counters becomes a day-by-day record.
@@ -291,13 +325,14 @@ package enum NetworkAppUsageMath {
         reading: [String: ProcessBytes],
         now: Date,
         startTimes: [String: Date] = [:],
+        owners: [String: ProgramOwner] = [:],
         calendar: Calendar = .current
     ) -> AppUsageLedger {
         var next = ledger
 
         var added: [String: AppBytes] = [:]
         for (key, bytes) in reading {
-            guard let program = programName(fromKey: key) else { continue }
+            guard let program = owners[key]?.name ?? programName(fromKey: key) else { continue }
             let previous = ledger.lastSeen[key]
 
             // The same refusal the totals make, for the same reason: a reading
@@ -347,6 +382,12 @@ package enum NetworkAppUsageMath {
         if next.days.count > historyLength {
             next.days.removeFirst(next.days.count - historyLength)
         }
+
+        // An icon is kept for as long as its name is in a day, and no longer.
+        var icons = ledger.iconIDs ?? [:]
+        for owner in owners.values { icons[owner.name] = owner.iconID ?? icons[owner.name] }
+        let named = Set(next.days.flatMap(\.apps.keys))
+        next.iconIDs = icons.filter { named.contains($0.key) }
 
         var seen = ledger.lastSeen
         for (key, bytes) in reading { seen[key] = bytes }
@@ -409,7 +450,9 @@ package enum NetworkAppUsageMath {
         var shares: [AppUsageShare] = []
         for (program, bytes) in merged(totals) where bytes.total > 0 {
             shares.append(
-                AppUsageShare(name: program, received: bytes.received, sent: bytes.sent))
+                AppUsageShare(
+                    name: program, received: bytes.received, sent: bytes.sent,
+                    iconID: ledger.iconIDs?[program]))
         }
         // Biggest first, and ties broken by name so the order cannot flicker
         // between two draws of the same numbers.
@@ -419,34 +462,51 @@ package enum NetworkAppUsageMath {
         return Array(shares.prefix(limit))
     }
 
-    /// How long one program's bar is drawn.
+    /// How long each part of the bar is drawn.
     ///
-    /// Pure and here rather than in the view, so the two rules that are easy to
-    /// get wrong can be pinned rather than eyeballed.
-    ///
-    /// Measured against the BIGGEST program in the list, not against the grand
-    /// total. A share of the total is a sliver for everything below first
-    /// place, and a column of slivers compares nothing; against the leader the
-    /// ratios between programs are identical and the list has a shape. And it
-    /// is floored, for the reason the battery's charge is: a bar under a pixel
-    /// wide is indistinguishable from one that failed to draw. A program that
-    /// used nothing at all still gets nothing, since that is not a rounding
-    /// problem but an absence.
-    package static func barWidth(
-        total: UInt64,
-        biggest: UInt64,
+    /// Together with the gaps between them they fill the row exactly, whatever
+    /// the figures are. A part too small to see is given the least that can be
+    /// seen, since a program that used something must not be drawn as nothing,
+    /// and the longest part pays for it.
+    package static func segments(
+        _ parts: [UInt64],
         full: CGFloat,
+        gap: CGFloat,
         floor: CGFloat
-    ) -> CGFloat {
-        guard total > 0, biggest > 0, full > 0 else { return 0 }
-        let share = min(CGFloat(total) / CGFloat(biggest), 1)
-        return min(max(full * share, floor), full)
+    ) -> [CGFloat] {
+        let sum = parts.reduce(0.0) { $0 + Double($1) }
+        guard sum > 0 else { return parts.map { _ in 0 } }
+        let room = full - gap * CGFloat(parts.count - 1)
+        var widths = parts.map { max(floor, room * CGFloat(Double($0) / sum)) }
+        if let longest = widths.indices.max(by: { widths[$0] < widths[$1] }) {
+            widths[longest] -= widths.reduce(0, +) - room
+        }
+        return widths
     }
 
-    /// How much of that bar is what came down.
-    package static func downShare(received: UInt64, total: UInt64) -> CGFloat {
-        guard total > 0 else { return 0 }
-        return min(CGFloat(received) / CGFloat(total), 1)
+    /// Each part as a whole percentage, made to add up to a hundred.
+    ///
+    /// Rounded one at a time they come to ninety-nine or a hundred and one as
+    /// often as not, beside a bar that is plainly full. So each is rounded down
+    /// and the points left over go to the parts that lost the most.
+    package static func percentages(_ parts: [UInt64]) -> [Int] {
+        let sum = parts.reduce(0.0) { $0 + Double($1) }
+        guard sum > 0 else { return parts.map { _ in 0 } }
+        let exact = parts.map { Double($0) / sum * 100 }
+        var whole = exact.map { Int($0) }
+        let lost = exact.indices.sorted {
+            let left = exact[$0] - Double(whole[$0]), right = exact[$1] - Double(whole[$1])
+            return left == right ? $0 < $1 : left > right
+        }
+        for index in lost.prefix(max(0, 100 - whole.reduce(0, +))) { whole[index] += 1 }
+        return whole
+    }
+
+    /// A share in words. A part that is there is never "0%", and one that is
+    /// not alone is never "100%".
+    package static func shareText(_ share: Int, parts: Int) -> String {
+        if share == 0 { return "<1%" }
+        return share == 100 && parts > 1 ? ">99%" : "\(share)%"
     }
 
     /// Folds together names that differ only in case.
@@ -476,7 +536,8 @@ package enum NetworkAppUsageMath {
             // ledger holding both `Google Chrome H` and `Google Chrome` — one
             // from before the truncated-helper rule and one from after — is a
             // ledger that would otherwise show the same browser twice.
-            let name = tidied(rawName)
+            // The names macOS's own services were recorded under, the same way.
+            let name = ProgramOwner.recordedNames[rawName] ?? tidied(rawName)
             let key = name.lowercased()
             guard var group = groups[key] else {
                 groups[key] = (name, bytes)

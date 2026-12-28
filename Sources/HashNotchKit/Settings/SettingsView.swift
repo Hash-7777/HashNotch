@@ -505,7 +505,7 @@ public struct SettingsView: View {
                 // is a sentence somebody is entitled to say no to.
                 SettingRow(
                     "Name the top programs",
-                    detail: "The two that used the most, from the figures Activity Monitor shows. Off means macOS is never asked."
+                    detail: "The three that used the most, from the figures Activity Monitor shows. Off means macOS is never asked."
                 ) {
                     SettingSwitch(isOn: $settings.networkShowsApps)
                 }

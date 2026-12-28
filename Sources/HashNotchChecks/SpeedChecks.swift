@@ -47,16 +47,16 @@ func appReadingChecks() {
     // Two programs, met once and then seen to have moved, answered slowly.
     let answers = SlowAnswers(delay: 0.3)
     let defaults = InMemoryDefaults()
-    let monitor = NetworkMonitor(readApps: { answers.next() })
+    let monitor = NetworkMonitor(readApps: { answers.next() }, owners: { _ in [:] })
     monitor.start(visibility: panel, scale: 0.01, showsApps: true, defaults: defaults)
     let startCost = Date().timeIntervalSince(started)
     check("a slow answer about programs does not hold the app up", startCost < 0.25)
 
     let limit = Date().addingTimeInterval(8)
-    while monitor.topApps.isEmpty, Date() < limit {
+    while monitor.breakdown.isEmpty, Date() < limit {
         RunLoop.current.run(until: Date().addingTimeInterval(0.05))
     }
-    let names = monitor.topApps.map(\.name)
+    let names = monitor.breakdown.apps.map(\.name)
     check("and the answer still arrives, biggest first", names == ["Mail", "Notes"])
     let kept = NetworkAppUsageStore.load(from: defaults) != nil
     check("and is written down", kept)
@@ -65,9 +65,23 @@ func appReadingChecks() {
     RunLoop.current.run(until: Date().addingTimeInterval(0.65))
     monitor.setShowsApps(false)
     RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-    let gone = monitor.topApps.isEmpty && NetworkAppUsageStore.load(from: defaults) == nil
+    let gone = monitor.breakdown.isEmpty && NetworkAppUsageStore.load(from: defaults) == nil
     check("an answer that arrives after switching off is dropped", gone)
     monitor.stop()
+
+    // At its real pace this one asks once a minute. Two answers are needed
+    // before there is anything to show, so a list that is there within seconds
+    // is a list that was asked for because the panel opened.
+    let quick = SlowAnswers(delay: 0)
+    let opened = NetworkMonitor(readApps: { quick.next() }, owners: { _ in [:] })
+    let door = PanelVisibility()
+    opened.start(visibility: door, showsApps: true, defaults: InMemoryDefaults())
+    RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+    let beforeOpening = opened.breakdown.isEmpty
+    door.setOpen(true)
+    RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+    check("opening the panel asks about the programs at once", beforeOpening && !opened.breakdown.isEmpty)
+    opened.stop()
 
     // The real tool, on this Mac. It is killed at five seconds, which is how
     // long it takes when it is left to look names up.

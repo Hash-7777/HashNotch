@@ -892,6 +892,7 @@ MainActor.assumeIsolated {
 
     speedReadingChecks()
     appReadingChecks()
+    programNameChecks()
 
     // Data used. The figure is built from the kernel's per-interface counters,
     // which count from whenever each interface came up, so every rule below is
@@ -1583,33 +1584,6 @@ MainActor.assumeIsolated {
     check("the list is offered three programs", NetworkMonitor.topAppCount == 3)
     check("and a day keeps more than the list can show",
           NetworkAppUsageMath.appsPerDay > NetworkMonitor.topAppCount)
-
-    // The bar under each program. Measured against the biggest in the list
-    // rather than against the grand total, floored so a small one is still
-    // visibly a bar, and never past the end of the row.
-    check("the biggest program fills the row",
-          NetworkAppUsageMath.barWidth(total: 100, biggest: 100, full: 260, floor: 4) == 260)
-    check("half of the biggest is half the row",
-          NetworkAppUsageMath.barWidth(total: 50, biggest: 100, full: 260, floor: 4) == 130)
-    check("a tiny one is still drawn as a bar",
-          NetworkAppUsageMath.barWidth(total: 1, biggest: 10_000_000, full: 260, floor: 4) == 4)
-    check("a program that used nothing is drawn as nothing",
-          NetworkAppUsageMath.barWidth(total: 0, biggest: 100, full: 260, floor: 4) == 0)
-    check("nothing can run past the end of the row",
-          NetworkAppUsageMath.barWidth(total: 500, biggest: 100, full: 260, floor: 4) == 260)
-    check("and the floor never does either",
-          NetworkAppUsageMath.barWidth(total: 1, biggest: 10_000, full: 2, floor: 4) == 2)
-    check("no biggest yet means no bar",
-          NetworkAppUsageMath.barWidth(total: 10, biggest: 0, full: 260, floor: 4) == 0)
-
-    check("a bar that is all download is all one colour",
-          NetworkAppUsageMath.downShare(received: 90, total: 90) == 1)
-    check("a bar that is all upload is all the other",
-          NetworkAppUsageMath.downShare(received: 0, total: 90) == 0)
-    check("and one that is half each is split down the middle",
-          NetworkAppUsageMath.downShare(received: 45, total: 90) == 0.5)
-    check("an empty program cannot divide by zero",
-          NetworkAppUsageMath.downShare(received: 0, total: 0) == 0)
 
     // A GENUINELY FRESH INSTALL must arrive unconsented.
     //
@@ -6539,41 +6513,6 @@ check("under an hour is minutes and seconds", TimerViews.clock(90) == "1:30")
 check("a whole hour grows an hours column", TimerViews.clock(3600) == "1:00:00")
 check("and the last second before it does not", TimerViews.clock(3599) == "59:59")
 check("nothing left reads as zero", TimerViews.clock(0) == "0:00")
-
-// MARK: - The per-program breakdown's lengths
-//
-// The used-today row is two figures now — the headline total and the bar that
-// divided it were taken out at the owner's request — so what is left to measure
-// here is the list underneath, where each row is drawn as the length that
-// program used against the biggest.
-
-// A program that used a thousandth of what the biggest did still used
-// something, and a row drawn as nothing would say otherwise.
-check(
-    "every program that used anything gets a visible length",
-    [UInt64(1), 1_000, 500_000_000].allSatisfy { total in
-        NetworkAppUsageMath.barWidth(
-            total: total, biggest: 10_000_000_000,
-            full: Panel.rowWidth, floor: NetworkUsedMath.minimumSegment * 2) >= 4
-    }
-)
-check(
-    "and the biggest fills the row exactly",
-    NetworkAppUsageMath.barWidth(
-        total: 10_000_000_000, biggest: 10_000_000_000,
-        full: Panel.rowWidth, floor: NetworkUsedMath.minimumSegment * 2) == Panel.rowWidth
-)
-check(
-    "a program that used nothing gets no length at all",
-    NetworkAppUsageMath.barWidth(
-        total: 0, biggest: 10_000_000_000,
-        full: Panel.rowWidth, floor: NetworkUsedMath.minimumSegment * 2) == 0
-)
-// The list has to stay visibly subordinate to the figures it explains.
-check(
-    "the breakdown is drawn faintly",
-    NetworkUsedMath.breakdownFillOpacity < 0.5
-)
 
 // A stored record outlives the shape it was written with. `NetworkUsageStore`
 // answers nil for anything it cannot decode, and the caller then starts a FRESH

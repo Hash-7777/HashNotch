@@ -9,6 +9,13 @@ All notable changes to HashNotch are recorded here.
 - **Internet speed is shown in megabits.** Up and down now read in Mb/s, the
   unit a connection is sold in and a speed test answers in, instead of MB/s.
   How much data has gone through is still shown in MB and GB.
+- **"By app" shows where the whole of it went.** One bar for the day, cut into
+  the three apps that used the most, with each one's icon, amount and share, and
+  a row for everything else. It is read afresh as the panel opens.
+- **Apps are called by their own names.** Web traffic that was listed as
+  "com.apple.WebKi" is now under the app that showed the page, helpers count as
+  the app they belong to, names are no longer cut short, and macOS's own
+  services say what they do, such as "iCloud" or "Notifications".
 
 ### Fixed
 

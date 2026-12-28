@@ -3,13 +3,12 @@ import Foundation
 /// Asks macOS how much each of your own processes has sent and received.
 ///
 /// `/usr/bin/nettop` is Apple's own tool and the same one Activity Monitor's
-/// Network tab is built on. It needs no permission and no private interface,
-/// and without root it reports only processes running as you — which is the
-/// only set this app has any business showing.
+/// Network tab is built on. It needs no permission and no private interface.
+/// It answers for your own programs and for macOS's own services.
 ///
 /// Run out of process, like the AirPods and Now Playing readers, and killed if
 /// it ever hangs. One sample costs about thirty milliseconds and is taken once a
-/// minute. The caller waits for it on a queue of its own, never on the main
+/// minute, or every ten seconds while the panel is open. The caller waits for it on a queue of its own, never on the main
 /// thread: how long another program takes to answer is not this app's to decide.
 ///
 /// What comes back is a counter per process, since that process started —

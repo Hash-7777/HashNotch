@@ -2,6 +2,7 @@ import AppKit
 import CoreAudio
 import Darwin
 import Foundation
+import HashNotchKit
 
 /// Which app, if any, currently has the microphone open.
 ///
@@ -197,34 +198,6 @@ package enum CallReader {
         )
     }
 
-    /// `responsibility_get_pid_responsible_for_pid`, if this macOS has it.
-    ///
-    /// This is the same question the system asks itself. When Safari's graphics
-    /// process opens the microphone, the orange dot in the menu bar says
-    /// Safari, because macOS attributes a helper to the application it was
-    /// started for — and it is the only thing that can, since the helper's
-    /// bundle sits in WebKit's framework rather than in Safari, and its parent
-    /// process is `launchd` rather than Safari. Neither the path nor the
-    /// process tree leads back to the app; this does.
-    ///
-    /// Nothing public exposes that answer, so the symbol is looked up by name
-    /// once, at runtime, and the app simply does without it if it is ever
-    /// withdrawn: an unattributable holder falls through to being reported as a
-    /// microphone in use with no name on it, which is less useful and still
-    /// true. That is the reason this is a lookup rather than a declaration —
-    /// a missing symbol must not be a launch failure.
-    ///
-    /// The handle is never closed because the symbol is wanted for as long as
-    /// the app runs.
-    private static let responsibleProcess: ((pid_t) -> pid_t)? = {
-        typealias Lookup = @convention(c) (pid_t) -> pid_t
-        guard let image = dlopen(nil, RTLD_LAZY),
-              let symbol = dlsym(image, "responsibility_get_pid_responsible_for_pid")
-        else { return nil }
-        let lookup = unsafeBitCast(symbol, to: Lookup.self)
-        return { lookup($0) }
-    }()
-
     /// The application a process belongs to: itself when it is one, and the app
     /// it was started for when it is a piece of one.
     ///
@@ -235,10 +208,7 @@ package enum CallReader {
     /// a helper's name for a shell's.
     private static func owningApplication(of app: NSRunningApplication) -> NSRunningApplication? {
         if isApplication(app) { return app }
-        guard let responsibleProcess else { return nil }
-        let owner = responsibleProcess(app.processIdentifier)
-        guard owner > 0,
-              owner != app.processIdentifier,
+        guard let owner = ResponsibleProcess.responsible(for: app.processIdentifier),
               let application = NSRunningApplication(processIdentifier: owner),
               isApplication(application)
         else { return nil }
