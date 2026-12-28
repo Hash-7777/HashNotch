@@ -4119,14 +4119,15 @@ check(
     // the accents on offer — which made the timer's Start button an empty
     // capsule. Judged on perceived brightness so an accent added later is
     // handled without anyone remembering this rule exists.
-    check("white is a light accent", AccentColor.named("white").isLight)
-    check("blue is not", AccentColor.named("blue").isLight == false)
+    func label(on accent: String) -> Color { Theme.default.tinted(AccentColor.named(accent).color).onAccent }
+    check("a label on white is dark", label(on: "white") != .white)
+    check("and on blue is white", label(on: "blue") == .white)
     // Green looked like it should take white text and does not: white on that
     // green is about 1.75:1, black about 12:1. Trusting the arithmetic over the
     // impression is the entire reason this is computed rather than listed.
-    check("green needs dark text too", AccentColor.named("green").isLight)
-    check("purple is not", AccentColor.named("purple").isLight == false)
-    check("orange is light enough to need dark text", AccentColor.named("orange").isLight)
+    check("green needs dark text too", label(on: "green") != .white)
+    check("purple takes white", label(on: "purple") == .white)
+    check("orange is light enough to need dark text", label(on: "orange") != .white)
 
     // Every style a feature offers must be one the panel can actually render.
     // The display styles were inert for a long time — the panel draws only the
@@ -4656,6 +4657,9 @@ check(
     check("and so do kilobytes", Formatters.bytes(364_800) == "365 KB")
     check("trillions are terabytes", Formatters.bytes(2_000_000_000_000) == "2 TB")
     check("a negative size is not shown as negative", Formatters.bytes(-5) == "0 B")
+    check("a figure that rounds up to the next unit is given in it",
+          Formatters.bytes(999_900_000) == "1 GB" && Formatters.compactCount(999_700) == "1M"
+              && Formatters.bytes(999_400_000) == "999 MB" && Formatters.bytes(999) == "999 B")
 
     // Downloads: browser part-files are recognized, finished files are not.
     check("part crdownload", DownloadsMonitor.isPartFileName("movie.mp4.crdownload"))
@@ -4699,12 +4703,11 @@ check(
     check("airpods parses right", ap.right == 100)
     check("airpods parses case", ap.caseLevel == 81)
     check("airpods stops at next device", ap.single == nil)
-    check("airpods glance is the lower earbud", ap.glance == 81)
 
     let apDisconnected = [
         "        Not Connected:",
         "          Hash's AirPods:",
-        "              Address: 08:65:18:5F:AF:0C",
+        "              Address: 00:11:22:33:44:55",
         "              Minor Type: Headphones",
     ].joined(separator: "\n")
     check("airpods empty when disconnected", AirPodsReader.parse(apDisconnected).isEmpty)
@@ -4715,7 +4718,7 @@ check(
         "              Minor Type: Headphones",
     ].joined(separator: "\n")
     let single = AirPodsReader.parse(apSingle)
-    check("airpods single-battery level", single.single == 90 && single.glance == 90)
+    check("airpods single-battery level", single.single == 90)
 
     // System volume via CoreAudio: readable in range, and a same-value write
     // round-trips (harmless — it sets the volume it already has).
@@ -5703,9 +5706,7 @@ do {
     var bothEverShown = false
     for liveShown in [true, false] {
         for panelExpanded in [true, false] {
-            if IslandLayers.showsBothStripAndPanel(
-                liveShown: liveShown, panelExpanded: panelExpanded
-            ) {
+            if panelExpanded, IslandLayers.stripIsVisible(liveShown: liveShown, panelExpanded: panelExpanded) {
                 bothEverShown = true
             }
         }

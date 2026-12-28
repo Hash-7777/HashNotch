@@ -1,8 +1,6 @@
 import SwiftUI
 import HashNotchKit
 
-/// Compact token readout: today's total AI tokens across your tools.
-
 /// Expanded detail: today's tokens broken down by source.
 struct TokensDetailView: View {
     @ObservedObject var monitor: TokensMonitor
@@ -112,20 +110,5 @@ struct TokensDetailView: View {
             isCounting: monitor.isCounting,
             now: Date()
         )
-    }
-
-    private func row(_ label: String, _ value: Int64, emphasized: Bool = false) -> some View {
-        NotchRow(label, emphasized: emphasized, theme: theme) {
-            // `.fontWeight` on a Text is macOS 13; setting the weight through
-            // the font itself is not, and produces the same result. The row's
-            // size is fixed by the panel, so the font is stated in full here
-            // rather than inherited.
-            Text(Formatters.compactCount(value))
-                .font(.system(size: 11, weight: emphasized ? .bold : .regular, design: .rounded))
-                .foregroundStyle(theme.textColor)
-                .monospacedDigit()
-                .rollingDigits()
-        }
-        .figureAnimation(.snappy, value: value)
     }
 }

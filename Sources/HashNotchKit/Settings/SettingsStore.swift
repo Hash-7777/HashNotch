@@ -2,7 +2,6 @@ import Foundation
 import Combine
 
 /// Saved configuration for one feature.
-/// Saved configuration for one feature.
 ///
 /// It used to carry a `placement` as well — left of the notch, right of it, or
 /// panel only — from when each feature drew a compact pill somewhere around the

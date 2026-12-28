@@ -79,8 +79,6 @@ public final class FeatureRegistry {
         orderedCache = nil
     }
 
-    /// Features assigned to a given placement, in registration order.
-
     /// The enabled features, in the order they should be drawn.
     ///
     /// Cached against `SettingsStore.featuresGeneration`, because the island
@@ -134,6 +132,7 @@ public final class FeatureRegistry {
     ///
     /// Idempotent, so it is safe to call on every settings change: a feature
     /// already in the right state is left alone rather than restarted.
+    ///
     /// Nothing runs until somebody has been told what running means.
     ///
     /// Every switch above was already honoured — a feature that is off opens no

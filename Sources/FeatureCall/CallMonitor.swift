@@ -56,7 +56,7 @@ public struct MicrophoneOrCameraUse: Equatable {
 /// microseconds until it was timed: 5.6 ms for the audio processes and 0.8 ms
 /// for the cameras on an M2, every two seconds for as long as the app runs.
 /// That is more than a whole frame at 120 Hz, so asked on the main thread it
-/// was a hitch the length of a frame, twice a minute per minute, landing in the
+/// was a hitch the length of a frame, thirty times a minute, landing in the
 /// middle of whatever the island was animating. It is asked off the main thread
 /// and only the answer comes back to it.
 ///

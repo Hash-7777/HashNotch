@@ -24,15 +24,4 @@ package enum IslandLayers {
     package static func stripIsVisible(liveShown: Bool, panelExpanded: Bool) -> Bool {
         liveShown && !panelExpanded
     }
-
-    /// Whether the arrangement the app promises never to show is on screen.
-    ///
-    /// Used by the checks to state the promise directly, rather than inferring
-    /// it from the positive case.
-    package static func showsBothStripAndPanel(
-        liveShown: Bool,
-        panelExpanded: Bool
-    ) -> Bool {
-        stripIsVisible(liveShown: liveShown, panelExpanded: panelExpanded) && panelExpanded
-    }
 }

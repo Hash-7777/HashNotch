@@ -38,13 +38,7 @@ public enum Formatters {
     /// Three significant figures like every other reading here, so the token
     /// total and the data figures under it are the same kind of number.
     public static func compactCount(_ count: Int64) -> String {
-        let value = Double(max(0, count))
-        switch count {
-        case ..<1_000: return "\(max(0, count))"
-        case ..<1_000_000: return trimmed(value / 1_000) + "K"
-        case ..<1_000_000_000: return trimmed(value / 1_000_000) + "M"
-        default: return trimmed(value / 1_000_000_000) + "B"
-        }
+        scaled(count, units: ["", "K", "M", "B"])
     }
 
     /// A size on disk, in the units macOS itself uses.
@@ -54,14 +48,20 @@ public enum Formatters {
     /// left is worse than no readout — the whole point of it is recognising the
     /// number you already know.
     public static func bytes(_ count: Int64) -> String {
-        let value = Double(max(0, count))
-        switch count {
-        case ..<1_000: return "\(max(0, count)) B"
-        case ..<1_000_000: return trimmed(value / 1_000) + " KB"
-        case ..<1_000_000_000: return trimmed(value / 1_000_000) + " MB"
-        case ..<1_000_000_000_000: return trimmed(value / 1_000_000_000) + " GB"
-        default: return trimmed(value / 1_000_000_000_000) + " TB"
+        scaled(count, units: [" B", " KB", " MB", " GB", " TB"])
+    }
+
+    /// A count in the largest unit it reaches, where reaching is judged on the
+    /// figure as printed: 999.9 million bytes rounds to a thousand megabytes,
+    /// which is a gigabyte and has to say so.
+    private static func scaled(_ count: Int64, units: [String]) -> String {
+        var value = Double(max(0, count))
+        var unit = 0
+        while unit < units.count - 1, value >= (unit == 0 ? 1_000 : 999.5) {
+            value /= 1_000
+            unit += 1
         }
+        return trimmed(value) + units[unit]
     }
 
     /// Three significant figures, whatever the size.

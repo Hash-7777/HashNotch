@@ -973,11 +973,6 @@ public final class NotchWindowController {
         return true
     }
 
-    /// How far sideways counts as a flick rather than a wobble. Higher than the
-    /// vertical threshold: up and down over the notch is a gesture people make
-    /// on purpose, whereas sideways over an open panel is mostly made by
-    /// accident, and the cost of a false positive is a song you were listening
-    /// to disappearing.
     /// Which way the fingers actually travelled, from the raw horizontal delta.
     ///
     /// Pure and package-visible because it was wrong first time and nothing
@@ -997,18 +992,22 @@ public final class NotchWindowController {
         return fingersLeft ? .left : .right
     }
 
+    /// How far sideways counts as a flick rather than a wobble. Higher than the
+    /// vertical threshold: up and down over the notch is a gesture people make
+    /// on purpose, whereas sideways over an open panel is mostly made by
+    /// accident, and the cost of a false positive is a song you were listening
+    /// to disappearing.
     private static let sidewaysThreshold: CGFloat = 18
     /// One flick, one track. A trackpad emits a long tail of scroll events from
     /// a single physical swipe, and without this a flick would skip several.
     private static let sidewaysCooldown: TimeInterval = 0.6
 
-    /// Collapse when a click lands anywhere that is not the panel itself.
+    /// A click anywhere that is not the panel, the notch, or the settings
+    /// window puts all of it away.
     ///
     /// The panel's own rectangle is the test, not the window's — the window is
     /// deliberately much wider, and the space either side of the panel is
     /// somewhere the user is clicking to get AWAY from it.
-    /// A click anywhere that is not the panel, the notch, or the settings
-    /// window puts all of it away.
     ///
     /// It used to refuse outright while settings was open — `!isPinnedOpen` was
     /// the first thing it checked — so with settings up, clicking the desktop,

@@ -16,9 +16,8 @@ package enum NetworkStyle: String {
     case uploadOnly
 }
 
-/// Live internet throughput. Defaults to the left of the notch, keeping the
-/// right side (battery, temperature) narrow and clear of the system status
-/// icons. Users can move it to either side in Settings.
+/// Internet speed, how much has gone through, and which apps used it. Drawn in
+/// the panel only.
 @MainActor
 public final class NetworkFeature: NotchFeature {
     public let id = "network"

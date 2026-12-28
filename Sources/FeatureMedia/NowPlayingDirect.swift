@@ -46,10 +46,6 @@ package final class NowPlayingDirect {
         package let elapsedAt: Date
         package let duration: Double?
         package let artwork: Data?
-        /// The bundle id of the app that is playing, when the system says.
-        /// Used only to pick a control channel — never to decide whether a
-        /// track is worth showing, so an app nobody has heard of still works.
-        package let bundleIdentifier: String?
     }
 
     private typealias GetInfoFn = @convention(c) (DispatchQueue, @escaping ([String: Any]?) -> Void) -> Void
@@ -182,8 +178,7 @@ package final class NowPlayingDirect {
             elapsed: elapsed,
             elapsedAt: elapsedAt ?? now,
             duration: duration,
-            artwork: artwork,
-            bundleIdentifier: nil
+            artwork: artwork
         )
     }
 

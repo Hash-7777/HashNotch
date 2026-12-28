@@ -84,6 +84,10 @@ public struct Theme {
 
     /// What to draw ON TOP of anything filled with the accent. White is one of
     /// the accents offered, so a filled control cannot assume a white label.
+    ///
+    /// Judged on Rec. 601 luma, which weights green far above blue because the
+    /// eye does. A plain average would call this app's blue light and its green
+    /// dark, which is the wrong way round.
     public var onAccent: Color {
         let c = NSColor(accent).usingColorSpace(.sRGB) ?? .white
         let luma = 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent

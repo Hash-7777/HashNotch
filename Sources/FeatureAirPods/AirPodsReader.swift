@@ -19,12 +19,6 @@ public struct AirPodsBattery: Equatable {
     public var isEmpty: Bool {
         left == nil && right == nil && caseLevel == nil && single == nil
     }
-
-    /// The number worth a glance: the lower earbud (whichever runs out first),
-    /// or the single combined level when that's all the device reports.
-    public var glance: Int? {
-        [left, right].compactMap { $0 }.min() ?? single
-    }
 }
 
 /// What the panel's one AirPods row says, in order: each earbud as "L" and "R",

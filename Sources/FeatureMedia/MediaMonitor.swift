@@ -52,11 +52,11 @@ public struct MediaProgress: Equatable {
 /// is present. Polls on a light interval; the MediaRemote fetch is async and
 /// returns on a background queue, so results hop to the main actor to publish.
 ///
-/// Visibility rule (iPhone-like): a track holds the notch for as long as it
-/// exists — playing OR paused — so pausing never costs you the artwork, the
-/// title, or the button that resumes it. Only the audio bars react to the
-/// play state, resting as dots while paused. The track clears when the system
-/// reports no item at all: the player quit, or the tab closed.
+/// Visibility rule: a playing track holds the notch for as long as it plays,
+/// and a paused one for as long as Settings says, so a pause does not at once
+/// cost you the artwork, the title, or the button that resumes it. The audio
+/// bars rest as dots meanwhile. The track clears when the system reports no
+/// item at all: the player quit, or the tab closed.
 @MainActor
 public final class MediaMonitor: ObservableObject {
     @Published public private(set) var nowPlaying: NowPlaying?

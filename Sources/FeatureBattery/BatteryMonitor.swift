@@ -185,7 +185,6 @@ public final class BatteryMonitor: ObservableObject {
     private var settleSampler: PollingSampler?
     private var settleDeadline = Date.distantPast
     private var lowPowerObserver: NSObjectProtocol?
-    private var lastCharging: Bool?
     private var lastPercentage: Int?
     private var lastState: BatteryState?
 
@@ -607,7 +606,6 @@ public final class BatteryMonitor: ObservableObject {
                Self.crossedLowThreshold(from: lastPct, to: newPercentage) != nil {
                 announce(.lowBattery(newPercentage))
             }
-            lastCharging = newCharging
             lastPercentage = newPercentage
             lastState = newState
 

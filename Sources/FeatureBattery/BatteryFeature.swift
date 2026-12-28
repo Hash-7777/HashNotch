@@ -1,7 +1,6 @@
 import SwiftUI
 import HashNotchKit
 
-/// How the battery readout is shown.
 /// How the battery row reads.
 ///
 /// There used to be a fourth, "Icon only", and it went when the compact pills

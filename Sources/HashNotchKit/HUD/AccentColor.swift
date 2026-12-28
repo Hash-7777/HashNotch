@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// The accent colours the island can be tinted with.
@@ -31,14 +30,6 @@ public struct AccentColor: Identifiable, Equatable, Sendable {
     /// into the dark and disappears on half of them. Falls back to the first
     /// swatch if the id ever stops existing, so this cannot become nil.
     public static let `default` = all.first { $0.id == "orange" } ?? all[0]
-
-    /// Rec. 601 luma, which weights green far above blue because the eye does.
-    /// A plain average would call this app's blue light and its green dark,
-    /// which is the wrong way round.
-    package var isLight: Bool {
-        let c = NSColor(color).usingColorSpace(.sRGB) ?? .white
-        return (0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent) > 0.62
-    }
 
     public static func named(_ id: String) -> AccentColor {
         all.first { $0.id == id } ?? .default

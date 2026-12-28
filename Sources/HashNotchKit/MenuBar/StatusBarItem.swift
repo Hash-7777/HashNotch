@@ -154,7 +154,7 @@ public final class StatusBarItem: NSObject, MenuBarItem {
     }
 
     public func remove() {
-        panel.hide()
+        panel.remove()
         if let moveObserver { NotificationCenter.default.removeObserver(moveObserver) }
         moveObserver = nil
         NSStatusBar.system.removeStatusItem(item)

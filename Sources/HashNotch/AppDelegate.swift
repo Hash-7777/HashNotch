@@ -28,7 +28,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// again on the way out — see `forgetPreferences`.
     private var declined = false
     private var power: PowerCoordinator?
-    /// The figures somebody chose to put in the menu bar. None by default.
+    /// The figures in the menu bar: processor, memory and temperature until
+    /// somebody chooses others.
     private var menuBar: MenuBarController?
     /// Where the menu bar item is, so every overlay built keeps its strip clear.
     private let menuBarItemPlace = MenuBarItemPlace()
@@ -411,7 +412,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow.toggle(anchor: controller.panelAnchor, on: NotchGeometry.preferredScreen())
     }
 
-    /// Open settings ON a page, for when the island has named a switch.
     /// Settings on its own, without the panel opened behind it — for a way in
     /// that does not start from the panel, such as a figure in the menu bar.
     private func openSettingsAlone(at page: String) {

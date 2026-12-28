@@ -91,6 +91,15 @@ package final class MenuBarPanel {
         }
     }
 
+    /// Shut, and stop listening. The item in the menu bar is made again each
+    /// time the Mac is unlocked, and a panel that kept listening would be left
+    /// behind once for every one of those.
+    func remove() {
+        hide()
+        if let resizeObserver { NotificationCenter.default.removeObserver(resizeObserver) }
+        resizeObserver = nil
+    }
+
     /// Put the window's top edge back where it belongs, if a resize moved it.
     private func keepTop() {
         guard isShown, let top = pinnedTop else { return }

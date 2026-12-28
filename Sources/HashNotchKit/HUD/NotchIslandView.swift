@@ -331,7 +331,6 @@ struct NotchIslandView: View {
 
     /// The permanent base: a black shape the size of the notch, so the island
     /// reads as one piece with the hardware in every state.
-    /// The black notch shape, always present as the base layer.
     ///
     /// It carries NO outline, and that is not an omission. This layer is
     /// exactly the size of the physical notch and sits directly behind it, so

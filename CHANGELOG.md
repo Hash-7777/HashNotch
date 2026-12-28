@@ -47,6 +47,8 @@ All notable changes to HashNotch are recorded here.
   its waiting time through a lock, instead of starting again.
 - **A full feed keeps the newest alert.** With more than eight entries in it, the
   one just posted was the one left out.
+- **A size just under the next unit is given in that unit.** 999.9 MB read as
+  "1000 MB". It is "1 GB".
 - **Nothing is read while the Mac is locked, even when the display wakes.** A
   display that lit up on the login window started the indicators again, and
   counted as coming back, which cut the "while you were away" line short.

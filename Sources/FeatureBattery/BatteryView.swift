@@ -1,9 +1,6 @@
 import SwiftUI
 import HashNotchKit
 
-/// Compact battery readout. The style selects icon, percent, both, or the
-/// estimated time remaining.
-
 /// Compact-live: a brief iPhone-style announcement flanking the notch when
 /// the Mac starts charging or the battery runs low.
 struct BatteryEventIconView: View {

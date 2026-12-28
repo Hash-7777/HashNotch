@@ -60,6 +60,9 @@ package struct SeenMessages {
 ///   • Claude Code   ~/.claude/projects/**/*.jsonl  (message.usage per line)
 ///   • HashCortx     ~/.hashcortx/usage.jsonl       (ecosystem contract)
 ///   • HashCerebrum  app-data usage.jsonl           (ecosystem contract)
+///   • Hash LMG      app-data usage.jsonl           (ecosystem contract)
+///
+/// and the daily snapshots any other app on this Mac publishes.
 ///
 /// Files are streamed line by line in 1 MB chunks and only files touched today
 /// are opened. Call from a background queue — it does file IO and JSON parsing.
