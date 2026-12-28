@@ -421,15 +421,17 @@ MainActor.assumeIsolated {
     check("and it is room for a line, not for more black",
           NotchState.liveLip > 0 && NotchState.liveLip <= 2)
 
-    // Rate formatter scales units.
-    check("rate B", Formatters.rate(512).unit == "B/s")
-    check("rate KB", Formatters.rate(9_216).value == "9" && Formatters.rate(9_216).unit == "KB/s")
-    check("rate MB", Formatters.rate(5_242_880).unit == "MB/s")
-
-    // Network readout is always MB/s with two decimals (fixed layout).
-    check("mbps unit fixed", Formatters.megabytesUnit == "MB/s")
-    check("mbps small", Formatters.megabytesPerSecond(12_288) == "0.01")
-    check("mbps whole", Formatters.megabytesPerSecond(5_242_880) == "5.00")
+    // The network readout is always megabits a second, the unit a connection is
+    // sold in and a speed test answers in. The kernel counts bytes, so it is
+    // eight times the byte rate, and a million of them rather than 1024 x 1024.
+    check("a speed is labelled in megabits", Formatters.megabitsUnit == "Mb/s")
+    check("one megabyte a second is eight megabits", Formatters.megabitsPerSecond(1_000_000) == "8.00")
+    check("a trickle still shows", Formatters.megabitsPerSecond(1_250) == "0.01")
+    check("nothing moving reads as nothing", Formatters.megabitsPerSecond(0) == "0.00")
+    check("tens of megabits keep one decimal", Formatters.megabitsPerSecond(5_425_000) == "43.4")
+    check("hundreds need none", Formatters.megabitsPerSecond(117_500_000) == "940")
+    check("decimals are chosen after rounding, not before",
+          Formatters.megabitsPerSecond(1_249_500) == "10.0" && Formatters.megabitsPerSecond(12_499_000) == "100")
 
     // Battery time-remaining reads as explicit hours/minutes, never a clock.
     check("hm minutes only", Formatters.hoursMinutes(45) == "45m")
@@ -887,6 +889,8 @@ MainActor.assumeIsolated {
     check("a fresh reading is usable", NetworkMonitor.isStaleBaseline(dt: 1.0, interval: 1.0) == false)
     check("a slightly late reading is usable", NetworkMonitor.isStaleBaseline(dt: 2.5, interval: 1.0) == false)
     check("a reading from minutes ago is not", NetworkMonitor.isStaleBaseline(dt: 600, interval: 1.0))
+
+    speedReadingChecks()
 
     // Data used. The figure is built from the kernel's per-interface counters,
     // which count from whenever each interface came up, so every rule below is

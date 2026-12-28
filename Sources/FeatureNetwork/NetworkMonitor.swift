@@ -8,8 +8,11 @@ import HashNotchKit
 /// `NetworkInterfaces.read`, which says why the obvious call is the wrong one.
 @MainActor
 public final class NetworkMonitor: ObservableObject {
-    @Published public private(set) var uploadBytesPerSec: Double = 0
-    @Published public private(set) var downloadBytesPerSec: Double = 0
+    /// Nil until two readings a moment apart have been taken, which is the
+    /// first half-second of every opening of the panel. A speed measured the
+    /// last time the panel was open is not the speed now.
+    @Published public private(set) var uploadBytesPerSec: Double?
+    @Published public private(set) var downloadBytesPerSec: Double?
     /// Recent rates, oldest first, for the graph styles.
     @Published public private(set) var upHistory: [Double] = []
     @Published public private(set) var downHistory: [Double] = []
@@ -28,7 +31,7 @@ public final class NetworkMonitor: ObservableObject {
     private static let historyLength = 30
 
     /// What the graphs are drawn against: the busiest moment still in view, or
-    /// a floor of 1 MB/s — otherwise an idle link has its own noise magnified
+    /// a floor of 8 Mb/s — otherwise an idle link has its own noise magnified
     /// to fill the frame and looks like a storm.
     public var graphCeiling: Double {
         max(1_000_000, (upHistory + downHistory).max() ?? 0)
@@ -44,6 +47,11 @@ public final class NetworkMonitor: ObservableObject {
     private var lastRx: UInt64 = 0
     private var lastTx: UInt64 = 0
     private var lastTime: TimeInterval = 0
+    /// How soon after a fresh baseline the second reading is taken, so a speed
+    /// appears almost as the panel opens instead of a whole interval later.
+    private static let settle: TimeInterval = 0.5
+    private var settling: DispatchWorkItem?
+    private weak var visibility: PanelVisibility?
 
     /// How often the ledger is brought up to date when nothing is watching.
     ///
@@ -94,6 +102,7 @@ public final class NetworkMonitor: ObservableObject {
         showsApps: Bool = SettingsStore.defaultNetworkShowsApps,
         defaults: UserDefaults = .standard
     ) {
+        self.visibility = visibility
         self.period = period
         self.showsApps = showsApps
         self.defaults = defaults
@@ -136,6 +145,9 @@ public final class NetworkMonitor: ObservableObject {
     public func stop() {
         sampler?.stop()
         sampler = nil
+        forgetSpeed()
+        upHistory = []
+        downHistory = []
         usageSampler?.stop()
         usageSampler = nil
         // Stopping is a sleep, a display change, or the indicator being
@@ -277,7 +289,8 @@ public final class NetworkMonitor: ObservableObject {
     /// the Mac asleep — the last reading can be hours old, and diffing against
     /// it would report an average over that whole period as if it were the
     /// speed right now. Such a reading is thrown away and used as the new
-    /// baseline instead, costing one interval before the first number appears.
+    /// baseline instead, and the speed from before the gap goes with it: the
+    /// readout shows a dash for the half-second until there is one to show.
     ///
     /// Pure and package-visible so the checks can pin it.
     package nonisolated static func isStaleBaseline(
@@ -304,6 +317,8 @@ public final class NetworkMonitor: ObservableObject {
             lastRx = counters.received
             lastTx = counters.sent
             lastTime = now
+            forgetSpeed()
+            settleSoon()
             return
         }
 
@@ -314,12 +329,12 @@ public final class NetworkMonitor: ObservableObject {
         let newDownload = Double(dRx) / dt
         let newUpload = Double(dTx) / dt
 
-        // Only publish when the displayed MB/s value actually changes, so an idle
+        // Only publish when the displayed value actually changes, so an idle
         // link (0.00) triggers no SwiftUI redraws at all.
-        if Formatters.megabytesPerSecond(newDownload) != Formatters.megabytesPerSecond(downloadBytesPerSec) {
+        if Formatters.megabitsPerSecond(newDownload) != downloadBytesPerSec.map(Formatters.megabitsPerSecond) {
             downloadBytesPerSec = newDownload
         }
-        if Formatters.megabytesPerSecond(newUpload) != Formatters.megabytesPerSecond(uploadBytesPerSec) {
+        if Formatters.megabitsPerSecond(newUpload) != uploadBytesPerSec.map(Formatters.megabitsPerSecond) {
             uploadBytesPerSec = newUpload
         }
 
@@ -336,5 +351,27 @@ public final class NetworkMonitor: ObservableObject {
         lastRx = counters.received
         lastTx = counters.sent
         lastTime = now
+    }
+
+    /// Put down a speed that describes a moment now past.
+    private func forgetSpeed() {
+        settling?.cancel()
+        settling = nil
+        if uploadBytesPerSec != nil { uploadBytesPerSec = nil }
+        if downloadBytesPerSec != nil { downloadBytesPerSec = nil }
+    }
+
+    /// Take the second reading early, if the panel is still open by then.
+    private func settleSoon() {
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.settling = nil
+                guard self.visibility?.isOpen == true else { return }
+                self.sample()
+            }
+        }
+        settling = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settle, execute: work)
     }
 }

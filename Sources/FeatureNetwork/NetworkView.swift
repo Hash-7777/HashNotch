@@ -1,21 +1,15 @@
 import SwiftUI
 import HashNotchKit
 
-/// Compact up/down throughput readout in a fixed MB/s layout.
-///
-/// Every element has a reserved width and the digits are monospaced, so the
-/// arrows, numbers, and unit never shift as the values change — the readout
-/// stays rock-steady in place. The style controls which directions appear.
-
 /// Expanded detail: internet speed as a clean row that matches the panel.
-struct NetworkDetailView: View {
+package struct NetworkDetailView: View {
     @ObservedObject var monitor: NetworkMonitor
     @ObservedObject var settings: SettingsStore
     let theme: Theme
     let style: NetworkStyle
     let period: NetworkUsagePeriod
 
-    var body: some View {
+    package var body: some View {
         // Speed, then the shape of the last half-minute, then the total. The
         // graph belongs directly under the numbers it is a picture of; the
         // total is a different question and reads as an answer to the graph if
@@ -54,12 +48,12 @@ struct NetworkDetailView: View {
                 }
             case .compact:
                 HStack(spacing: 5) {
-                    Text(Formatters.megabytesPerSecond(monitor.uploadBytesPerSec))
+                    Text(Self.figure(monitor.uploadBytesPerSec))
                         .foregroundStyle(theme.textColor).monospacedDigit()
                     Text("·").foregroundStyle(theme.subtitleColor)
-                    Text(Formatters.megabytesPerSecond(monitor.downloadBytesPerSec))
+                    Text(Self.figure(monitor.downloadBytesPerSec))
                         .foregroundStyle(theme.textColor).monospacedDigit()
-                    Text("MB/s")
+                    Text(Formatters.megabitsUnit)
                         .font(.system(size: 8, weight: .semibold))
                         .foregroundStyle(theme.subtitleColor)
                 }
@@ -279,19 +273,6 @@ struct NetworkDetailView: View {
         return formatter.string(from: date)
     }
 
-    private func amount(_ symbol: String, _ bytes: UInt64, _ color: Color) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(color)
-            Text(Formatters.bytes(Int64(clamping: bytes)))
-                .foregroundStyle(theme.textColor)
-                .monospacedDigit()
-                .rollingDigits()
-                .figureAnimation(.snappy, value: bytes)
-        }
-    }
-
     /// Both lines share one scale, so their heights can be compared. Scaling
     /// each to its own peak would draw a trickle and a torrent identically.
     private func scaled(_ values: [Double]) -> [Double] {
@@ -299,17 +280,22 @@ struct NetworkDetailView: View {
         return values.map { ceiling > 0 ? $0 / ceiling : 0 }
     }
 
-    private func speed(_ symbol: String, _ rate: Double, _ color: Color) -> some View {
+    /// The printed speed, or a dash while there is not one yet.
+    package static func figure(_ rate: Double?) -> String {
+        rate.map(Formatters.megabitsPerSecond) ?? "—"
+    }
+
+    private func speed(_ symbol: String, _ rate: Double?, _ color: Color) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol)
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(color)
-            Text(Formatters.megabytesPerSecond(rate))
+            Text(Self.figure(rate))
                 .foregroundStyle(theme.textColor)
                 .monospacedDigit()
                 .rollingDigits()
                 .figureAnimation(.snappy, value: rate)
-            Text("MB/s")
+            Text(Formatters.megabitsUnit)
                 .font(.system(size: 8, weight: .semibold))
                 .foregroundStyle(theme.subtitleColor)
         }

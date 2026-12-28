@@ -2,6 +2,20 @@
 
 All notable changes to HashNotch are recorded here.
 
+## Unreleased
+
+### Changed
+
+- **Internet speed is shown in megabits.** Up and down now read in Mb/s, the
+  unit a connection is sold in and a speed test answers in, instead of MB/s.
+  How much data has gone through is still shown in MB and GB.
+
+### Fixed
+
+- **The speed no longer opens on an old number.** Opening the panel showed the
+  speed from the last time it was open until a second reading arrived. It now
+  shows a dash for half a second, then the speed.
+
 ## 1.7.5 — round badges, calmer music, more of your apps
 
 ### Changed

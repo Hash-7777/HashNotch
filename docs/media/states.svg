@@ -105,7 +105,7 @@
     <rect x="600" y="135" width="84" height="2.5" rx="1.25" fill="#242936"/>
     <rect class="fill amber" x="600" y="135" width="84" height="2.5" rx="1.25"/>
     <text class="uidim" x="600" y="151">Internet</text>
-    <text class="green" x="684" y="151" text-anchor="end" font-size="7.5" font-weight="600">4.2 MB/s</text>
+    <text class="green" x="684" y="151" text-anchor="end" font-size="7.5" font-weight="600">33.6 Mb/s</text>
     <text class="uidim" x="600" y="164">Storage</text>
     <text class="ui"    x="684" y="164" text-anchor="end">74% full</text>
 
