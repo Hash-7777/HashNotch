@@ -69,16 +69,17 @@ public final class FocusEngine: ObservableObject {
         retimeClock()
     }
 
+    /// Switched off. A running stretch ends there, with the time it had served
+    /// counted, and its alert is taken back — the same as switching the timer
+    /// off. Kept instead, it would come back later with no alert behind it.
     public func stop() {
-        ticker?.stop()
-        ticker = nil
-        clockInterval = 0
-        awayWatch = nil
+        if let running = session { end(running, at: Date(), completed: false) }
+        suspend()
         notifier.cancelScheduled()
         presence?.setActive("focus", false)
     }
 
-    /// The screen went away. The session stays on disk — it is a deadline
+    /// The screen went away, or the app is closing. The session stays on disk — it is a deadline
     /// somebody set, not a reading — and the clock stops because nothing is on
     /// screen to count down.
     public func suspend() {

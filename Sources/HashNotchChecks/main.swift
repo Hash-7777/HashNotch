@@ -106,7 +106,7 @@ private final class StubFeature: NotchFeature {
 /// A stub that remembers whether it is running, so the checks can tell apart a
 /// feature that is hidden from one that has actually been stopped.
 @MainActor
-private final class CountingFeature: NotchFeature {
+final class CountingFeature: NotchFeature {
     let id: String
     let title: String
     private(set) var isRunning = false
@@ -6090,6 +6090,18 @@ func timerChecks() {
         timer.countdown.phase == .running(endsAt: endsAt, total: 25 * 60)
     )
 
+    // Closing the app puts everything down the same way, and the next launch is
+    // a different app that has only what was written.
+    registry.suspendAll()
+    let relaunched = TimerFeature(defaults: defaults)
+    relaunched.start(context: context)
+    check(
+        "a running timer is still running after the app is closed and opened",
+        relaunched.countdown.phase == .running(endsAt: endsAt, total: 25 * 60)
+    )
+    relaunched.suspend()
+    registry.resumeAll(context: context)
+
     // Switched off is a different thing from put down, and it has to win.
     timer.stop()
     check("switching the timer off ends the countdown", timer.countdown.phase == .idle)
@@ -6121,6 +6133,7 @@ func timerSwitchedOffWhileAwayChecks() {
     check("and is not left waiting to be resumed", registry.suspendedIDs.isEmpty)
 }
 MainActor.assumeIsolated { timerSwitchedOffWhileAwayChecks() }
+MainActor.assumeIsolated { focusSurvivesClosingChecks() }
 
 @MainActor
 func restartOneFeatureChecks() {

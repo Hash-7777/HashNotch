@@ -168,7 +168,8 @@ public protocol NotchFeature: AnyObject {
     /// no state kept that would bring any of it back on its own.
     func stop()
 
-    /// The screen has gone away — locked, or asleep — and nobody can see this.
+    /// The screen has gone away — locked, or asleep — and nobody can see this,
+    /// or the app is closing.
     ///
     /// Stop the work. What separates this from `stop()` is only that the user
     /// has not asked for anything to end: a feature that is holding something
@@ -176,7 +177,7 @@ public protocol NotchFeature: AnyObject {
     ///
     /// The default is `stop()`, so a feature that says nothing here behaves
     /// exactly as it did before this existed, and no reading survives a lock by
-    /// accident. Only the timer overrides it, and it does so because a
+    /// accident. The timer and the focus cycle override it because a
     /// countdown is not a reading — it is a deadline somebody typed in, and
     /// throwing it away when the display sleeps was losing timers.
     func suspend()

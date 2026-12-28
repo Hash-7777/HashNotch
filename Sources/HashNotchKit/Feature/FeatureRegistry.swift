@@ -195,7 +195,8 @@ public final class FeatureRegistry {
         feature.resume(context: context)
     }
 
-    /// Put down everything that is running because nobody can see it.
+    /// Put down everything that is running because nobody can see it, or because
+    /// the app is closing.
     ///
     /// Which features were up is remembered, so coming back does not depend on
     /// re-deriving it from settings that may have changed in the meantime.

@@ -557,6 +557,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         power?.end()
         menuBar?.stopAll()
-        registry?.stopAll()
+        // Put down, not switched off: a countdown or a focus stretch is still
+        // wanted after the app closes, and its alert is already with macOS.
+        registry?.suspendAll()
     }
 }

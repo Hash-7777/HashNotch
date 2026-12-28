@@ -19,6 +19,10 @@ All notable changes to HashNotch are recorded here.
   macOS 27, asking which programs used the network waits on name lookups, and
   the app waited with it, so the panel stopped answering and the speed stood
   still. The lookups are switched off and the wait is off the main thread.
+- **A running timer survives quitting.** Closing the app ended the timer and
+  took its alert back. It is now still there when the app opens again, and the
+  alert stays with macOS in between. A focus stretch keeps its alert the same
+  way. Switching Focus off in Settings now ends the stretch.
 
 ## 1.7.5 — round badges, calmer music, more of your apps
 
