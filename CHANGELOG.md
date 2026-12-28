@@ -23,6 +23,9 @@ All notable changes to HashNotch are recorded here.
   took its alert back. It is now still there when the app opens again, and the
   alert stays with macOS in between. A focus stretch keeps its alert the same
   way. Switching Focus off in Settings now ends the stretch.
+- **Nothing is read while the Mac is locked, even when the display wakes.** A
+  display that lit up on the login window started the indicators again, and
+  counted as coming back, which cut the "while you were away" line short.
 
 ## 1.7.5 — round badges, calmer music, more of your apps
 

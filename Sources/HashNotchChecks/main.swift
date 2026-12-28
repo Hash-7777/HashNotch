@@ -6133,6 +6133,7 @@ func timerSwitchedOffWhileAwayChecks() {
     check("and is not left waiting to be resumed", registry.suspendedIDs.isEmpty)
 }
 MainActor.assumeIsolated { timerSwitchedOffWhileAwayChecks() }
+MainActor.assumeIsolated { screenAndLockChecks() }
 MainActor.assumeIsolated { focusSurvivesClosingChecks() }
 
 @MainActor

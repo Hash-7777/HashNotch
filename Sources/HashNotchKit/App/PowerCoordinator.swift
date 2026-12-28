@@ -38,6 +38,9 @@ public final class PowerCoordinator {
     private var workspaceObservers: [NSObjectProtocol] = []
     private var lockObservers: [NSObjectProtocol] = []
     private var isPaused = false
+    /// Between the lock and the unlock. The display can wake in the middle of
+    /// it — a key pressed, a notification — and that is not anybody coming back.
+    private var isLocked = false
     /// What every feature was reporting when the screen went away.
     ///
     /// Held in memory only, on purpose. If the app is restarted mid-absence
@@ -68,12 +71,12 @@ public final class PowerCoordinator {
         workspaceObservers.append(workspace.addObserver(
             forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pause() }
+            MainActor.assumeIsolated { self?.screenSlept() }
         })
         workspaceObservers.append(workspace.addObserver(
             forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.resume() }
+            MainActor.assumeIsolated { self?.screenWoke() }
         })
 
         // Locking and unlocking are announced on the distributed centre rather
@@ -83,12 +86,12 @@ public final class PowerCoordinator {
         lockObservers.append(distributed.addObserver(
             forName: Notification.Name(Self.lockedNotification), object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.conceal() }
+            MainActor.assumeIsolated { self?.locked() }
         })
         lockObservers.append(distributed.addObserver(
             forName: Notification.Name(Self.unlockedNotification), object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.reveal() }
+            MainActor.assumeIsolated { self?.unlocked() }
         })
     }
 
@@ -170,13 +173,30 @@ public final class PowerCoordinator {
         context.away.post(line: result.line, changes: result.changes, awayFor: result.awayFor)
     }
 
+    // The four things macOS says, package-visible so the checks can say them
+    // without announcing a lock to every other app on the Mac.
+
+    package func screenSlept() { pause() }
+
+    /// A display that wakes to the login window has nobody signed in at it.
+    ///
+    /// Picking everything up here read the Mac while it was locked, and ended
+    /// the spell away: the digest then spoke to an empty chair, and coming back
+    /// after lunch was counted from the last time the display happened to wake.
+    package func screenWoke() {
+        guard !isLocked else { return }
+        resume()
+    }
+
     /// Off the screen, and everything stopped with it.
-    private func conceal() {
+    package func locked() {
+        isLocked = true
         onConcealed(true)
         pause()
     }
 
-    private func reveal() {
+    package func unlocked() {
+        isLocked = false
         resume()
         onConcealed(false)
     }
