@@ -47,6 +47,10 @@ All notable changes to HashNotch are recorded here.
   its waiting time through a lock, instead of starting again.
 - **A full feed keeps the newest alert.** With more than eight entries in it, the
   one just posted was the one left out.
+- **The notch is there while macOS asks about Downloads.** The first time the
+  "download finished" notice looks in the folder, macOS asks whether it may, and
+  the whole app waited for the answer with nothing on screen. Only that notice
+  waits now.
 - **Counting tokens no longer takes a large bite of memory.** The first count of
   the day's logs held everything it had read until it finished, so a day with
   600 MB of logs took over 700 MB for a few seconds. It now holds a piece at a

@@ -895,6 +895,7 @@ MainActor.assumeIsolated {
     programNameChecks()
     hardwareReadingChecks()
     tokenMemoryChecks()
+    downloadsFolderChecks()
     alertRuleChecks()
     alertFeedChecks()
 
