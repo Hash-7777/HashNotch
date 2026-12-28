@@ -92,10 +92,11 @@ cp "$BIN_DIR/HashNotch" "$APP/Contents/MacOS/HashNotch"
 # The linker leaves notes for a debugger in the executable: one for every source
 # and object file, each with the full path it had on the machine that built it.
 # Nobody who downloads the app can use them, and they are an eighth of its size.
-# Function names stay, so a crash report can still be read. The linker's own
-# signature goes first, because taking anything out would break it; the bundle is
-# signed below.
-codesign --remove-signature "$APP/Contents/MacOS/HashNotch"
+# Function names stay, so a crash report can still be read.
+#
+# Before signing, and straight on what the linker made. Taking the linker's own
+# signature off first looks tidier, but it leaves a gap at the end of the file
+# that the strip in Xcode 16 refuses to work on.
 strip -S "$APP/Contents/MacOS/HashNotch"
 if LC_ALL=C grep -qaF -e "$HOME/" -e "$ROOT/" "$APP/Contents/MacOS/HashNotch"; then
   echo "The executable still names folders on this machine — do not ship this." >&2
