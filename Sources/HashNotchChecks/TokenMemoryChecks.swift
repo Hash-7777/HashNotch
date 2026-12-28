@@ -5,16 +5,14 @@ import Foundation
 /// What counting tokens costs while it is happening.
 @MainActor
 func tokenMemoryChecks() {
-    /// The figure Activity Monitor gives as this program's memory.
-    func footprint() -> Int64 {
-        var info = task_vm_info_data_t()
-        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
-        let result = withUnsafeMutablePointer(to: &info) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
-            }
-        }
-        return result == KERN_SUCCESS ? Int64(info.phys_footprint) : 0
+    /// The memory this program is holding on to.
+    ///
+    /// Not its size as macOS counts it: that includes memory already let go and
+    /// not yet taken back, which on a busy machine is most of the difference.
+    func held() -> Int64 {
+        var statistics = malloc_statistics_t()
+        malloc_zone_statistics(nil, &statistics)
+        return Int64(statistics.size_in_use)
     }
 
     let megabyte = 1 << 20
@@ -36,9 +34,9 @@ func tokenMemoryChecks() {
     // Measured before the outer pool drains, which is where a count on a
     // background queue stands until the whole of it has finished.
     let (grew, counted): (Int64, Int64) = autoreleasepool {
-        let before = footprint()
+        let before = held()
         let total = TokenUsageReader.tokens(inEcosystemFile: log, since: Date(timeIntervalSince1970: 0))
-        return (footprint() - before, total.io)
+        return (held() - before, total.io)
     }
     check("a large log is read to its very end", counted == 12)
     check("and is never held in memory whole", grew < Int64(24 * megabyte))
