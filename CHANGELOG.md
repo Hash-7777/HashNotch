@@ -47,6 +47,10 @@ All notable changes to HashNotch are recorded here.
   its waiting time through a lock, instead of starting again.
 - **A full feed keeps the newest alert.** With more than eight entries in it, the
   one just posted was the one left out.
+- **Counting tokens no longer takes a large bite of memory.** The first count of
+  the day's logs held everything it had read until it finished, so a day with
+  600 MB of logs took over 700 MB for a few seconds. It now holds a piece at a
+  time.
 - **A cool Mac reads as cool.** One of the values Apple Silicon lists among its
   temperature sensors is a constant, 51.85°, that the others are calibrated
   against. It was taken for a reading, so the processor never showed less than

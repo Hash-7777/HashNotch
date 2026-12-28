@@ -282,29 +282,34 @@ package enum TokenUsageReader {
         // discarded up to its newline instead of being buffered.
         var skippingLine = false
 
-        while let chunk = try? handle.read(upToCount: chunkBytes), !chunk.isEmpty {
-            totalRead += chunk.count
-
-            var buffer: [UInt8]
-            if carry.isEmpty {
-                buffer = [UInt8](chunk)
-            } else {
-                buffer = carry
-                buffer.append(contentsOf: chunk)
-                carry = []
-            }
-
-            // One pool per chunk, drained before the next is read.
+        var reachedEnd = false
+        while !reachedEnd {
+            // One pool per chunk, drained before the next is read, with the read
+            // itself inside it.
             //
-            // `JSONSerialization` hands back autoreleased Foundation objects,
-            // and the pool belonging to a dispatch block is not drained until
-            // that block returns. So a full pass over a day's transcripts held
-            // every dictionary it had ever built, all at once, until the whole
-            // scan finished — 85 MB of resident memory on the developer's Mac,
-            // measured, for objects the reader had already finished with. The
-            // pool goes around the chunk rather than each line because the cost
-            // is in what it holds, not in how often it is drained.
+            // `JSONSerialization` hands back autoreleased Foundation objects, and
+            // so does `FileHandle`: every chunk it reads. The pool belonging to a
+            // dispatch block is not drained until that block returns, so anything
+            // left to it is held until the whole scan has finished. With the read
+            // outside this one, a first count of 630 MB of logs held all 630 MB.
+            // The pool goes around the chunk rather than each line because the
+            // cost is in what it holds, not in how often it is drained.
             autoreleasepool {
+                guard let chunk = try? handle.read(upToCount: chunkBytes), !chunk.isEmpty else {
+                    reachedEnd = true
+                    return
+                }
+                totalRead += chunk.count
+
+                var buffer: [UInt8]
+                if carry.isEmpty {
+                    buffer = [UInt8](chunk)
+                } else {
+                    buffer = carry
+                    buffer.append(contentsOf: chunk)
+                    carry = []
+                }
+
                 var start = 0
                 while let newline = newlineIndex(in: buffer, from: start) {
                     if skippingLine {
