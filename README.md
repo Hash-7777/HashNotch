@@ -24,7 +24,7 @@ one glance at the notch away. No account, no telemetry, no servers.
 <img alt="GNU General Public License v3" src="https://img.shields.io/badge/GPL%20v3-2d333b?style=flat-square">
 <img alt="macOS 12 and later on Apple Silicon" src="https://img.shields.io/badge/macOS%2012%2B%20Apple%20Silicon-2d333b?style=flat-square&logo=apple&logoColor=c9d1d9">
 <img alt="Native Swift" src="https://img.shields.io/badge/Native%20Swift-2d333b?style=flat-square&logo=swift&logoColor=c9d1d9">
-<img alt="Version 1.7.5" src="https://img.shields.io/badge/v1.7.5-2d333b?style=flat-square">
+<img alt="Version 1.7.6" src="https://img.shields.io/badge/v1.7.6-2d333b?style=flat-square">
 <img alt="1376 automated checks passing" src="https://img.shields.io/badge/checks-1376%20passing-2d333b?style=flat-square">
 <a href="https://github.com/Hash-7777/HashNotch/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/Hash-7777/HashNotch/total?style=flat-square&label=downloads&color=2d333b&labelColor=2d333b&logo=github&logoColor=c9d1d9"></a>
 
@@ -40,7 +40,7 @@ one glance at the notch away. No account, no telemetry, no servers.
 <tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">GPL v3. Native Swift, seventeen indicators each in its own module, 1376 automated checks on every change, every commit signed.</td></tr>
 </table>
 
-> **Version 1.7.5, calmer and clearer.** Paused music steps aside after 20 seconds, a chat sound in a web page no longer sticks as a song, the microphone and camera show as round badges in the colours macOS uses, and more of your local AI apps reach the notch. [What is new](https://github.com/Hash-7777/HashNotch/releases/tag/v1.7.5).
+> **Version 1.7.6, the real numbers.** Internet speed in the unit a speed test uses, a cool Mac that reads as cool, memory as it says on the box, one bar for the apps that used your data, and alerts that show the first time. [What is new](https://github.com/Hash-7777/HashNotch/releases/tag/v1.7.6).
 
 ## See it run
 
@@ -117,7 +117,7 @@ All checks passed.
 
 ## Install
 
-1. Download the disk image — `HashNotch-1.7.5.dmg` — from [Releases](https://github.com/Hash-7777/HashNotch/releases/latest) and open it. Drag **HashNotch** onto the **Applications** folder shown beside it, then eject the disk image.
+1. Download the disk image — `HashNotch-1.7.6.dmg` — from [Releases](https://github.com/Hash-7777/HashNotch/releases/latest) and open it. Drag **HashNotch** onto the **Applications** folder shown beside it, then eject the disk image.
 2. First launch, macOS says it cannot verify the developer. Click **Done**, then open **System Settings → Privacy & Security**, scroll to the bottom, and click **Open Anyway**. Once only.
 3. **Hover the notch.** No Dock icon — the notch is the whole interface, with small live figures beside the clock. The gear beside the notch opens settings.
 

@@ -2,7 +2,7 @@
 
 All notable changes to HashNotch are recorded here.
 
-## Unreleased
+## 1.7.6 — the real numbers, who used your data, alerts that reach you
 
 ### Changed
 
@@ -22,6 +22,9 @@ All notable changes to HashNotch are recorded here.
 - **A new notice comes to the front.** One that arrived while a question was
   standing stayed behind it and left without being seen. It now shows for its
   few seconds and hands the notch back.
+
+- **A smaller app.** It is about a megabyte lighter: what the compiler leaves
+  for a debugger is taken out of the released copy.
 
 ### Fixed
 
